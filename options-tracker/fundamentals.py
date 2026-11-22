@@ -56,6 +56,56 @@ def _years(tk):
     return [dict(year=y, **rows[y]) for y in sorted(rows)[-4:]]
 
 
+def _fx(yf, frm, to):
+    """Exchange rate frm -> to (e.g. JPY -> USD), cached for an hour. None if Yahoo has no quote."""
+    def get():
+        try:
+            r = _f(yf.Ticker(f"{frm}{to}=X").fast_info["last_price"])
+        except Exception:
+            r = None
+        if r is None:
+            raise QuoteError(f"no {frm}/{to} rate")
+        return r
+    try:
+        return _cached(("fx", frm, to), get, ttl=60 * 60)
+    except QuoteError:
+        return None
+
+
+def _convert_reporting_currency(d, yf, fin, cur):
+    """Foreign filers (Sony, Toyota, TSM...) report statements in their home currency while the ADR trades in
+    USD. Yahoo then mixes the two: revenue in yen next to a market cap in dollars, so revenue reads in the
+    trillions and P/S, EV/EBITDA and EV/revenue come out near zero. Convert the statement figures to the quote
+    currency and recompute those ratios."""
+    if not fin or not cur or fin == cur:
+        return
+    rate = _fx(yf, fin, cur)
+    if rate is None:
+        d["notes_extra"].append(f"Financial statements are in {fin}, not {cur}, and no exchange rate was "
+                                f"available: revenue, cash, debt and the yearly table are in {fin}.")
+        return
+    conv = lambda x: None if x is None else x * rate
+    p, h, v = d["profit"], d["health"], d["valuation"]
+    for k in ("revenue", "ebitda"):
+        p[k] = conv(p[k])
+    for k in ("debt", "cash", "op_cash", "fcf"):
+        h[k] = conv(h[k])
+    for y in d["years"]:
+        for k in ("revenue", "net_income", "op_cash", "fcf", "capex", "eps"):
+            if k in y:
+                y[k] = conv(y[k])
+    mc = d["market_cap"]
+    if mc and h["debt"] is not None and h["cash"] is not None:
+        d["enterprise_value"] = mc + h["debt"] - h["cash"]
+    ev = d["enterprise_value"]
+    v["ps"] = mc / p["revenue"] if mc and p["revenue"] else None
+    v["ev_revenue"] = ev / p["revenue"] if ev and p["revenue"] else None
+    v["ev_ebitda"] = ev / p["ebitda"] if ev and p["ebitda"] and p["ebitda"] > 0 else None
+    d["notes_extra"].append(f"{d['ticker']} reports in {fin}; revenue, cash, debt, cash flow and the yearly table "
+                            f"are converted to {cur} at today's rate ({rate:.6g}). Yearly EPS is per home-market "
+                            f"share, which may differ from one ADR.")
+
+
 def _notes(d):
     """Plain observations about numbers that stand out. Not a rating."""
     n = []
@@ -152,7 +202,9 @@ def fundamentals(ticker):
             "years": _years(tk),
         }
         ex = EXCHANGES.get(i.get("exchange") or "")
+        d["notes_extra"] = []
+        _convert_reporting_currency(d, yf, i.get("financialCurrency"), i.get("currency"))
         d["alphaspread"] = f"https://www.alphaspread.com/security/{ex}/{t.lower().replace('.', '-')}/summary" if ex else None
-        d["notes"] = _notes(d)
+        d["notes"] = d.pop("notes_extra") + _notes(d)
         return d
     return _cached(("fundamentals", sym), fetch, ttl=30 * 60)
