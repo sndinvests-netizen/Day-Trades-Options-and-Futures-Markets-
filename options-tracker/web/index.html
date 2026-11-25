@@ -490,6 +490,7 @@ tr.pos-leg td.contract { padding-left: 24px; }
 .earn-tag.held { border-color: var(--flag); color: var(--flag); }
 .earn-tag.risk { background: var(--down); border-color: var(--down); color: #fff; font-weight: 600; }
 .earn-tag.est { border-style: dashed; }
+.earn-tag.move { border-color: #3b82f6; color: #3b82f6; font-weight: 600; }
 .earn-x { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 15px; padding: 0 4px; }
 .earn-x:hover { color: var(--down); }
 .earn-add { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
@@ -911,7 +912,7 @@ table.sea td.part { font-style: italic; }
       <span class="vix-siren" aria-hidden="true">🚨</span><span class="note">VIX</span><span class="v" id="vixVal">–</span><span id="vixChg" class="note"></span>
       <span class="zone" id="vixZone" hidden></span><span class="next" id="vixNext"></span></button>
     <button type="button" class="vix-badge vxn-badge" id="vxnBadge" title="VXN (Nasdaq-100 volatility) and your cash allocation levels. Click for details.">
-      <span class="note">VXN</span><span class="v" id="vxnVal">–</span><span id="vxnChg" class="note"></span>
+      <span class="vix-siren" aria-hidden="true">🚨</span><span class="note">VXN</span><span class="v" id="vxnVal">–</span><span id="vxnChg" class="note"></span>
       <span class="zone" id="vxnZone" hidden></span><span class="next" id="vxnCash"></span></button>
     </div>
     <div class="earn-wrap">
@@ -1613,7 +1614,7 @@ table.sea td.part { font-style: italic; }
 
 <aside class="lp-drawer lp-st vx-drawer" id="vxnDrawer" aria-label="VXN cash allocation levels" aria-hidden="true">
   <div class="lp-dh"><div style="flex:1;min-width:0">
-      <h3>VXN <span id="vxnDlgNow">–</span> <span class="vx-chg" id="vxnDlgChg"></span></h3>
+      <h3>VXN <span id="vxnDlgNow">–</span> <span class="vx-chg" id="vxnDlgChg"></span><span class="vix-siren" aria-hidden="true">🚨</span></h3>
       <div class="sub">Cboe Nasdaq-100 Volatility Index · Yahoo ^VXN, checked every minute while the tracker is open</div>
       <div class="px" id="vxnZoneLine"></div></div>
     <button class="ghost small" type="button" id="vxnClose" aria-label="Close VXN panel">✕</button></div>
@@ -1626,8 +1627,10 @@ table.sea td.part { font-style: italic; }
     <div id="vxnChart"><div class="note">Loading VXN history…</div></div>
     <div class="lp-stats" id="vxnStats"></div></div>
   <div class="lp-sec"><h4>Alerts</h4>
-    <p class="note" style="margin:0 0 8px">A pop-up appears when VXN moves into a new zone (uses the same desktop notification setting as VIX).</p>
+    <p class="note" style="margin:0 0 8px">A pop-up appears when VXN moves into a new zone (uses the same desktop notification setting as VIX). Smoke rises off the badge from Very fearful (30) and the siren flashes from Extreme fear (35).</p>
     <div class="lp-actions" style="margin-top:0"><button class="ghost small" type="button" id="vxnTest">Test pop-up</button>
+      <button class="ghost small" type="button" id="vxnSmokeTest" title="Shows the smoke effect for 10 seconds (it turns on by itself when VXN is 30 or higher)">Test smoke</button>
+      <button class="ghost small" type="button" id="vxnSirenTest" title="Shows the siren and smoke for 10 seconds (the siren turns on by itself when VXN is 35 or higher)">Test siren</button>
       <button class="ghost small" type="button" id="vxnTv">Open VXN on TradingView</button>
       <button class="ghost small" type="button" id="vxnDraw" title="Draws the zone lines on the VXN chart in Chrome (replaces earlier VXN lines)">Draw levels on TradingView</button></div>
     <h4 style="margin-top:12px">Recent alerts</h4>
@@ -2110,6 +2113,7 @@ function renderEarn() {
       r.held && r.exp && `<span class="earn-tag held">held · exp ${esc(new Date(r.exp + "T12:00:00").toLocaleDateString([], { month: "short", day: "numeric", ...(r.exp.slice(0, 4) !== today().slice(0, 4) && { year: "numeric" }) }))}</span>`,
       r.at_risk && `<span class="earn-tag risk" title="Your latest open expiration is after this report">Expires after report</span>`,
       r.eps_est != null && `<span>EPS est. ${f2(r.eps_est)}</span>`,
+      r.move && `<span class="earn-tag move" title="${esc(earnMoveTip(r.move))}">IV move ±${r.move.pct}% (±$${f2(r.move.straddle)})${r.move.iv != null ? ` · IV ${r.move.iv}%` : ""}</span>`,
       r.stale && `<span>(last saved copy)</span>`,
     ].filter(Boolean).join("");
     return `<li class="${d === 0 ? "today" : d <= 7 ? "soon" : ""}">
@@ -2125,13 +2129,18 @@ function renderEarn() {
   $("#earnLead").value = String(earnLead());
   $("#earnAsof").textContent = `Watchlist: ${earnData.watch.join(", ") || "none"} · plus open positions · updated ${new Date(earnAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`;
 }
+// Implied earnings move = at-the-money straddle on the first expiration after the report, from /api/earnings
+const earnMoveTip = m => `Options price a ±$${f2(m.straddle)} (±${m.pct}%) move through the ${new Date(m.exp + "T12:00:00").toLocaleDateString([], { month: "short", day: "numeric" })} expiration: the $${m.strike} straddle with the stock at $${f2(m.spot)}`
+  + (m.iv != null ? `, at-the-money IV ${m.iv}%` : "") + (m.est ? ". Some quotes are estimates (market closed or no live ask)." : ".")
+  + ` About a 68% chance the stock stays inside $${f2(m.spot - m.straddle)}–$${f2(m.spot + m.straddle)}.`;
 function earnPopup(r, d) {
   const box = document.createElement("div");
   box.className = "vix-alert";
   box.style.setProperty("--c", r.at_risk ? "#e5383b" : "#e0a100");
   const head = `${r.ticker} reports ${d === 0 ? "today" : d === 1 ? "tomorrow" : `in ${d} days`}${SESSION[r.session] && r.session !== "tns" ? ", " + SESSION[r.session].toLowerCase() : ""}`;
-  const body = r.at_risk ? `You hold ${r.ticker} options expiring ${r.exp}, after the report. Expect an IV crush and a big move.`
-    : r.held ? `You hold ${r.ticker}; your positions expire before the report.` : `${r.name}${r.eps_est != null ? ` · EPS est. ${f2(r.eps_est)}` : ""}${r.projected ? " · projected date, not announced" : r.estimated ? " · date not confirmed" : ""}`;
+  const body = (r.at_risk ? `You hold ${r.ticker} options expiring ${r.exp}, after the report. Expect an IV crush and a big move.`
+    : r.held ? `You hold ${r.ticker}; your positions expire before the report.` : `${r.name}${r.eps_est != null ? ` · EPS est. ${f2(r.eps_est)}` : ""}${r.projected ? " · projected date, not announced" : r.estimated ? " · date not confirmed" : ""}`)
+    + (r.move ? ` Implied move ±${r.move.pct}% (±$${f2(r.move.straddle)}).` : "");
   box.innerHTML = `<h3>${esc(head)}</h3><p>${esc(body)}</p>
     <div class="inline" style="justify-content:space-between"><span class="note">${earnWhen(r)}</span><button class="ghost small" type="button">Dismiss</button></div>`;
   box.querySelector("button").onclick = () => box.remove();
@@ -2372,11 +2381,13 @@ function vixZone(v) {
 // VIX over 30: smoke billows off the badge and the panel header
 const VIX_SMOKE = 30, VIX_SIREN = 35;
 let vixSmokeTest = false, vixSirenTest = false;
-function vixSiren(on) {
-  [$("#vixBadge"), $("#vixDrawer .lp-dh")].forEach(h => h && h.classList.toggle("vix-siren-on", on));
+// The same smoke / siren effects are reused by the VXN badge (hosts = its badge and panel header).
+const VIX_HOSTS = () => [$("#vixBadge"), $("#vixDrawer .lp-dh")];
+function vixSiren(on, hosts = VIX_HOSTS()) {
+  hosts.forEach(h => h && h.classList.toggle("vix-siren-on", on));
 }
-function vixSmoke(on) {
-  [$("#vixBadge"), $("#vixDrawer .lp-dh")].forEach(host => {
+function vixSmoke(on, hosts = VIX_HOSTS()) {
+  hosts.forEach(host => {
     if (!host) return;
     let sm = host.querySelector(":scope > .vix-smoke");
     if (on && !sm) {
@@ -2621,7 +2632,17 @@ function renderVxn() {
   const nx = VXN_ZONES[i + 1];
   $("#vxnBadge").title = `${z.label} (VXN ${vxnRange(i)}): ${z.sub}. Keep ${z.cash} on the sidelines.`
     + (nx ? `\nNext zone up at ${nx.from}: ${nx.label}, ${nx.cash}.` : "") + "\n\nClick for the full table and chart.";
+  vxnEffects();
   if (vxnOpen()) vxnRender();
+}
+// Same effects as VIX: smoke from the "Very fearful" zone (30), siren from "Extreme fear" (35).
+const VXN_SMOKE = VXN_ZONES.find(z => z.label === "Very fearful").from, VXN_SIREN = VXN_ZONES.find(z => z.label === "Extreme fear").from;
+const VXN_HOSTS = () => [$("#vxnBadge"), $("#vxnDrawer .lp-dh")];
+let vxnSmokeTest = false, vxnSirenTest = false;
+function vxnEffects() {
+  const v = vxnData ? vxnData.level : 0;
+  vixSmoke(vxnSmokeTest || v >= VXN_SMOKE, VXN_HOSTS());
+  vixSiren(vxnSirenTest || v >= VXN_SIREN, VXN_HOSTS());
 }
 function vxnPopup(i, level, test) {
   const z = VXN_ZONES[i], box = document.createElement("div");
@@ -2726,6 +2747,8 @@ $("#vxnClose").onclick = vxnClose;
 document.addEventListener("keydown", e => { if (escOk(e) && vxnOpen()) { e.preventDefault(); vxnClose(); } });
 $("#vxnRange").onclick = e => { const b = e.target.closest("button[data-n]"); if (!b) return; vxnN = +b.dataset.n; store.set("vxnRange", vxnN); vxnRender(); };
 $("#vxnTest").onclick = () => { const v = vxnData ? vxnData.level : 20; vxnPopup(vxnIdx(v), v, true); };
+$("#vxnSmokeTest").onclick = () => { vxnSmokeTest = true; vxnEffects(); setTimeout(() => { vxnSmokeTest = false; vxnEffects(); }, 10000); };
+$("#vxnSirenTest").onclick = () => { vxnSirenTest = vxnSmokeTest = true; vxnEffects(); setTimeout(() => { vxnSirenTest = vxnSmokeTest = false; vxnEffects(); }, 10000); };
 $("#vxnTv").onclick = async () => { try { await api("/api/open-chart", { symbol: "CBOE:VXN" }); } catch (err) { toast("Couldn't open VXN in Chrome: " + err.message, false); } };
 $("#vxnDraw").onclick = async () => {
   toast("Drawing the VXN zone lines on TradingView…", false);
