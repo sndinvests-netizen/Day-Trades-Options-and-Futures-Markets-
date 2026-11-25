@@ -133,6 +133,45 @@ def _get(sym):
     return row
 
 
+MOVE_WITHIN_DAYS = 14          # implied move is priced for reports in the next two weeks
+MOVE_TTL = 15 * 60             # re-price the straddle at most every 15 minutes per ticker
+_moves = {}
+
+
+def implied_move(sym, date, session):
+    """The options market's expected earnings move: the at-the-money straddle (call + put mark) on the
+    first expiration that is still open when the report lands, as dollars and % of the stock price.
+    Before-open / during-market reports are captured by that day's expiration; after-close ones need the
+    next one. Returns None when there are no listed options or quotes."""
+    key = (sym, date, session)
+    hit = _moves.get(key)
+    if hit and time.time() - hit[0] < MOVE_TTL:
+        return hit[1]
+    import options_data as od
+    out = None
+    try:
+        exps = sorted(od.expirations(sym))
+        exp = next((e for e in exps if e > date or (e == date and session in ("bmo", "dmh"))), None)
+        if exp:
+            spot = od.spot_price(sym)
+            ch = od.chain_rows(sym, exp)
+            calls = {round(r["strike"], 4): r for r in ch.get("call", []) if r.get("mark")}
+            puts = {round(r["strike"], 4): r for r in ch.get("put", []) if r.get("mark")}
+            both = sorted(set(calls) & set(puts), key=lambda k: abs(k - spot))
+            if both and spot:
+                k = both[0]
+                c, p = calls[k], puts[k]
+                straddle = c["mark"] + p["mark"]
+                ivs = [x for x in (c.get("iv"), p.get("iv")) if x and x > 0.01]
+                out = {"exp": exp, "strike": k, "spot": round(spot, 2), "straddle": round(straddle, 2),
+                       "pct": round(straddle / spot * 100, 1), "iv": round(sum(ivs) / len(ivs) * 100, 1) if ivs else None,
+                       "est": bool(c.get("est") or p.get("est") or not (c.get("quoted") and p.get("quoted")))}
+    except Exception:
+        out = None
+    _moves[key] = (time.time(), out)
+    return out
+
+
 def upcoming(held):
     """held: {ticker: latest open expiration 'YYYY-MM-DD'} for open positions."""
     watch = watchlist()
@@ -156,5 +195,11 @@ def upcoming(held):
             # (an after-the-close report on expiration day lands after the options have expired)
             r["at_risk"] = bool(r.get("date")) and (exp > r["date"] or exp == r["date"] and r["session"] != "amc")
         out.append(r)
+    soon = [r for r in out if r.get("date") and r.get("kind") == "equity"
+            and 0 <= (datetime.strptime(r["date"], "%Y-%m-%d").date() - datetime.now(ET).date()).days <= MOVE_WITHIN_DAYS]
+    with ThreadPoolExecutor(6) as pool:
+        for r, m in zip(soon, pool.map(lambda r: implied_move(r["ticker"], r["date"], r.get("session")), soon)):
+            if m:
+                r["move"] = m
     out.sort(key=lambda r: (r.get("ts") or float("inf"), r["ticker"]))
     return {"watch": watch, "rows": out, "now": time.time()}
