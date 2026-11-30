@@ -1,0 +1,50 @@
+//@version=5
+// Buy/Sell Delta: estimated buying vs selling volume, in its own pane under the chart.
+// TradingView has no tick-by-tick bid/ask data in Pine on most plans, so each bar's volume is split by where it
+// closed in its range (close at the high = all buying, at the low = all selling). Good for direction, not exact.
+// Modes:
+//   Cumulative delta: running buy minus sell volume, reset each day. Rising = buyers in control.
+//   Bar delta: buy minus sell for each bar.
+//   Buy vs sell volume: buying above zero, selling below.
+// Divergence marks: price makes a new 20-bar high while cumulative delta doesn't (or the mirror for lows),
+// a sign the move isn't backed by orders. Owner request 2026-11-18.
+indicator("Buy/Sell Delta (estimated order flow)", shorttitle = "Buy/Sell Delta", overlay = false, format = format.volume)
+
+mode    = input.string("Cumulative delta", "Show", options = ["Cumulative delta", "Bar delta", "Buy vs sell volume"])
+resetD  = input.bool(true, "Cumulative delta resets each day")
+showDiv = input.bool(true, "Mark divergences (price vs delta)")
+divLen  = input.int(20, "Divergence lookback (bars)", minval = 5)
+cBuy    = input.color(#089981, "Buying")
+cSell   = input.color(#f23645, "Selling")
+
+vol   = nz(volume)
+buyV  = high > low ? vol * (close - low) / (high - low) : vol / 2
+sellV = vol - buyV
+delta = buyV - sellV
+
+newDay = ta.change(time("D")) != 0
+var float cvd = 0.0
+if resetD and newDay
+    cvd := 0.0
+cvd += delta
+
+isCum = mode == "Cumulative delta"
+isBar = mode == "Bar delta"
+isBS  = mode == "Buy vs sell volume"
+
+plot(isCum ? cvd : na, "Cumulative delta", color = cvd >= cvd[1] ? cBuy : cSell, style = plot.style_columns)
+plot(isBar ? delta : na, "Bar delta", color = delta >= 0 ? cBuy : cSell, style = plot.style_columns)
+plot(isBS ? buyV : na, "Buy volume", color = color.new(cBuy, 20), style = plot.style_columns)
+plot(isBS ? -sellV : na, "Sell volume", color = color.new(cSell, 20), style = plot.style_columns)
+hline(0, "Zero", color = color.new(color.gray, 50))
+
+// divergence: new price extreme without a new delta extreme
+hiP = high >= ta.highest(high, divLen)
+loP = low <= ta.lowest(low, divLen)
+bearDiv = showDiv and hiP and cvd < ta.highest(cvd, divLen)[1]
+bullDiv = showDiv and loP and cvd > ta.lowest(cvd, divLen)[1]
+plotshape(bearDiv, "Bearish divergence", shape.triangledown, location.top, cSell, size = size.tiny)
+plotshape(bullDiv, "Bullish divergence", shape.triangleup, location.bottom, cBuy, size = size.tiny)
+
+alertcondition(bearDiv, "Bearish delta divergence", "{{ticker}}: new high without buying behind it (delta divergence)")
+alertcondition(bullDiv, "Bullish delta divergence", "{{ticker}}: new low without selling behind it (delta divergence)")

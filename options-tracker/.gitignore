@@ -32,3 +32,9 @@ sec_contact.txt
 lan_key.txt
 tradier_key.txt
 analyzer_cache/
+nowflation_cache.json
+claude_chat.json
+claude_chat.json.*
+claude_chat.watch
+text_to.txt
+osm.json

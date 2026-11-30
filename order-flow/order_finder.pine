@@ -1,0 +1,296 @@
+//@version=5
+// Order Finder: where buy and sell orders are likely sitting, estimated from price and volume.
+// TradingView has no order book, so these are estimates:
+//   1. Resting stops (liquidity): buy stops above swing highs, sell stops below swing lows. Equal highs/lows
+//      (EQH/EQL) stack more stops and are marked thicker. A level fades when price takes it.
+//   2. Order blocks: the last opposite candle before a strong move that breaks structure, where large orders
+//      likely filled. Zones extend right until price closes through them.
+//   3. Volume: a volume profile of the last N bars (POC = price with the most volume, VAH/VAL = 70% value area),
+//      marks on bars with unusually heavy buying or selling, and today's buy/sell split in a table.
+// Buy/sell volume per bar is estimated from where the bar closed in its range (close near the high = mostly buying).
+// Owner request 2026-11-18. Works on any symbol/timeframe that has volume (futures, stocks).
+indicator("Order Finder: liquidity, order blocks, volume", shorttitle = "Order Finder", overlay = true,
+     max_boxes_count = 500, max_lines_count = 500, max_labels_count = 500, max_bars_back = 1000)
+
+// ── inputs ────────────────────────────────────────────────────────────────
+gL = "1 · Resting stops (liquidity)"
+showLiq   = input.bool(true, "Show buy stops / sell stops", group = gL)
+pivLen    = input.int(5, "Swing length (bars each side)", minval = 2, group = gL)
+eqTol     = input.float(0.10, "Equal highs/lows tolerance (× ATR)", step = 0.05, minval = 0, group = gL)
+maxLiq    = input.int(15, "Max levels each side", minval = 1, maxval = 100, group = gL)
+keepSwept = input.bool(true, "Keep taken levels (faded)", group = gL)
+cBSL      = input.color(#089981, "Buy stops (above highs)", group = gL)
+cSSL      = input.color(#f23645, "Sell stops (below lows)", group = gL)
+
+gO = "2 · Order blocks"
+showOB   = input.bool(true, "Show order blocks", group = gO)
+dispMult = input.float(1.2, "Strong move: candle body ≥ × ATR", step = 0.1, minval = 0.1, group = gO)
+obLook   = input.int(10, "Look back for the last opposite candle", minval = 1, maxval = 50, group = gO)
+maxOB    = input.int(8, "Max active blocks each side", minval = 1, maxval = 50, group = gO)
+keepMit  = input.bool(false, "Keep broken blocks (faded)", group = gO)
+cBullOB  = input.color(#089981, "Bullish block (buy orders)", group = gO)
+cBearOB  = input.color(#f23645, "Bearish block (sell orders)", group = gO)
+
+gV = "3 · Volume"
+showVP    = input.bool(true, "Volume profile (where the most volume traded)", group = gV)
+vpBars    = input.int(200, "Profile: bars back", minval = 20, maxval = 1000, group = gV)
+vpRows    = input.int(30, "Profile: rows", minval = 10, maxval = 100, group = gV)
+vpWidth   = input.int(40, "Profile: width (bars)", minval = 5, maxval = 200, group = gV)
+showHeavy = input.bool(true, "Mark heavy buying / selling bars", group = gV)
+heavyMult = input.float(2.5, "Heavy = bar delta ≥ × 20-bar average", step = 0.1, minval = 1, group = gV)
+showTable = input.bool(true, "Today's buy / sell table", group = gV)
+
+atr = ta.atr(14)
+
+// ── 1. resting stops ────────────────────────────────────────────────────────
+type Liq
+    line  ln
+    label lb
+    float price
+    bool  swept = false
+
+var array<Liq> bsl = array.new<Liq>()
+var array<Liq> ssl = array.new<Liq>()
+
+addLevel(array<Liq> arr, float price, bool isHigh, int x) =>
+    bool eq = false
+    if array.size(arr) > 0
+        for i = 0 to array.size(arr) - 1
+            Liq l = array.get(arr, i)
+            if not l.swept and math.abs(l.price - price) <= eqTol * atr
+                eq := true
+                line.set_width(l.ln, 2)
+                label.set_text(l.lb, isHigh ? "EQH buy stops" : "EQL sell stops")
+    color col = isHigh ? cBSL : cSSL
+    line  ln = line.new(x, price, bar_index, price, color = col, style = line.style_dashed, width = eq ? 2 : 1, extend = extend.right)
+    label lb = label.new(bar_index + 2, price, eq ? (isHigh ? "EQH buy stops" : "EQL sell stops") : (isHigh ? "Buy stops" : "Sell stops"),
+         style = isHigh ? label.style_label_lower_left : label.style_label_upper_left, color = color.new(col, 100), textcolor = col, size = size.small)
+    array.push(arr, Liq.new(ln, lb, price))
+    if array.size(arr) > maxLiq
+        Liq old = array.shift(arr)
+        line.delete(old.ln)
+        label.delete(old.lb)
+
+checkLevels(array<Liq> arr, bool isHigh) =>
+    if array.size(arr) > 0
+        for i = array.size(arr) - 1 to 0
+            Liq l = array.get(arr, i)
+            if not l.swept
+                bool hit = isHigh ? high > l.price : low < l.price
+                if hit
+                    l.swept := true
+                    line.set_extend(l.ln, extend.none)
+                    line.set_x2(l.ln, bar_index)
+                    if keepSwept
+                        color faded = color.new(isHigh ? cBSL : cSSL, 65)
+                        line.set_color(l.ln, faded)
+                        line.set_style(l.ln, line.style_dotted)
+                        label.set_x(l.lb, bar_index)
+                        label.set_text(l.lb, isHigh ? "buy stops taken" : "sell stops taken")
+                        label.set_textcolor(l.lb, faded)
+                    else
+                        line.delete(l.ln)
+                        label.delete(l.lb)
+                else
+                    label.set_x(l.lb, bar_index + 2)
+
+ph = ta.pivothigh(high, pivLen, pivLen)
+pl = ta.pivotlow(low, pivLen, pivLen)
+if showLiq
+    checkLevels(bsl, true)
+    checkLevels(ssl, false)
+    if not na(ph)
+        addLevel(bsl, ph, true, bar_index - pivLen)
+    if not na(pl)
+        addLevel(ssl, pl, false, bar_index - pivLen)
+
+// ── 2. order blocks ─────────────────────────────────────────────────────────
+type OB
+    box   bx
+    float top
+    float bot
+    bool  bull
+    bool  dead = false
+
+var array<OB> obs = array.new<OB>()
+var float lastPH = na
+var float lastPL = na
+if not na(ph)
+    lastPH := ph
+if not na(pl)
+    lastPL := pl
+
+countActive(bool bull) =>
+    int n = 0
+    if array.size(obs) > 0
+        for i = 0 to array.size(obs) - 1
+            OB o = array.get(obs, i)
+            if o.bull == bull and not o.dead
+                n += 1
+    n
+
+dropOldest(bool bull) =>
+    if array.size(obs) > 0
+        for i = 0 to array.size(obs) - 1
+            OB o = array.get(obs, i)
+            if o.bull == bull and not o.dead
+                box.delete(o.bx)
+                array.remove(obs, i)
+                break
+
+body = math.abs(close - open)
+bool bullBreak = showOB and close > open and body >= dispMult * atr and not na(lastPH) and close > lastPH and close[1] <= lastPH
+bool bearBreak = showOB and close < open and body >= dispMult * atr and not na(lastPL) and close < lastPL and close[1] >= lastPL
+
+if bullBreak
+    for i = 1 to obLook
+        if close[i] < open[i]
+            box b = box.new(bar_index - i, high[i], bar_index, low[i], border_color = color.new(cBullOB, 40),
+                 bgcolor = color.new(cBullOB, 82), extend = extend.right, text = "buy orders", text_size = size.tiny,
+                 text_color = cBullOB, text_halign = text.align_right, text_valign = text.align_bottom)
+            array.push(obs, OB.new(b, high[i], low[i], true))
+            if countActive(true) > maxOB
+                dropOldest(true)
+            break
+if bearBreak
+    for i = 1 to obLook
+        if close[i] > open[i]
+            box b = box.new(bar_index - i, high[i], bar_index, low[i], border_color = color.new(cBearOB, 40),
+                 bgcolor = color.new(cBearOB, 82), extend = extend.right, text = "sell orders", text_size = size.tiny,
+                 text_color = cBearOB, text_halign = text.align_right, text_valign = text.align_top)
+            array.push(obs, OB.new(b, high[i], low[i], false))
+            if countActive(false) > maxOB
+                dropOldest(false)
+            break
+
+// a block is broken when price closes through it
+if array.size(obs) > 0
+    for i = array.size(obs) - 1 to 0
+        OB o = array.get(obs, i)
+        if not o.dead and (o.bull ? close < o.bot : close > o.top)
+            o.dead := true
+            if keepMit
+                box.set_extend(o.bx, extend.none)
+                box.set_right(o.bx, bar_index)
+                box.set_bgcolor(o.bx, color.new(o.bull ? cBullOB : cBearOB, 94))
+                box.set_border_color(o.bx, color.new(o.bull ? cBullOB : cBearOB, 80))
+                box.set_text(o.bx, "broken")
+            else
+                box.delete(o.bx)
+                array.remove(obs, i)
+
+// ── 3. volume ───────────────────────────────────────────────────────────────
+vol   = nz(volume)
+buyV  = high > low ? vol * (close - low) / (high - low) : vol / 2
+sellV = vol - buyV
+delta = buyV - sellV
+avgD  = ta.sma(math.abs(delta), 20)
+
+plotshape(showHeavy and delta > heavyMult * avgD and vol > 0, "Heavy buying", shape.triangleup, location.belowbar, color.new(cBSL, 0), size = size.tiny)
+plotshape(showHeavy and delta < -heavyMult * avgD and vol > 0, "Heavy selling", shape.triangledown, location.abovebar, color.new(cSSL, 0), size = size.tiny)
+
+// today's buy / sell split
+newDay = ta.change(time("D")) != 0
+var float dBuy = 0.0
+var float dSell = 0.0
+if newDay
+    dBuy := 0.0
+    dSell := 0.0
+dBuy += buyV
+dSell += sellV
+
+fmtVol(float v) =>
+    v >= 1e9 ? str.tostring(v / 1e9, "#.##") + "B" : v >= 1e6 ? str.tostring(v / 1e6, "#.##") + "M" : v >= 1e3 ? str.tostring(v / 1e3, "#.#") + "K" : str.tostring(v, "#")
+
+var table tb = table.new(position.top_right, 2, 4, bgcolor = color.new(color.gray, 85), border_width = 1)
+if showTable and barstate.islast
+    float tot = dBuy + dSell
+    table.cell(tb, 0, 0, "Today", text_color = chart.fg_color, text_size = size.small)
+    table.cell(tb, 1, 0, "est.", text_color = chart.fg_color, text_size = size.small)
+    table.cell(tb, 0, 1, "Buying", text_color = cBSL, text_size = size.small)
+    table.cell(tb, 1, 1, fmtVol(dBuy) + (tot > 0 ? " (" + str.tostring(dBuy / tot * 100, "#") + "%)" : ""), text_color = cBSL, text_size = size.small)
+    table.cell(tb, 0, 2, "Selling", text_color = cSSL, text_size = size.small)
+    table.cell(tb, 1, 2, fmtVol(dSell) + (tot > 0 ? " (" + str.tostring(dSell / tot * 100, "#") + "%)" : ""), text_color = cSSL, text_size = size.small)
+    table.cell(tb, 0, 3, "Delta", text_color = chart.fg_color, text_size = size.small)
+    table.cell(tb, 1, 3, (dBuy >= dSell ? "+" : "−") + fmtVol(math.abs(dBuy - dSell)), text_color = dBuy >= dSell ? cBSL : cSSL, text_size = size.small)
+
+// volume profile, drawn to the right of the last bar
+var array<box>  vpBoxes = array.new<box>()
+var array<line> vpLines = array.new<line>()
+var array<label> vpLabels = array.new<label>()
+if showVP and barstate.islast
+    for b in vpBoxes
+        box.delete(b)
+    array.clear(vpBoxes)
+    for l in vpLines
+        line.delete(l)
+    array.clear(vpLines)
+    for l in vpLabels
+        label.delete(l)
+    array.clear(vpLabels)
+    int n = math.min(vpBars, bar_index + 1)
+    float top = high
+    float bot = low
+    for i = 0 to n - 1
+        top := math.max(top, high[i])
+        bot := math.min(bot, low[i])
+    float step = (top - bot) / vpRows
+    if step > 0
+        array<float> rowBuy = array.new<float>(vpRows, 0.0)
+        array<float> rowSell = array.new<float>(vpRows, 0.0)
+        for i = 0 to n - 1
+            float h = high[i]
+            float lo = low[i]
+            float v = nz(volume[i])
+            float bfrac = h > lo ? (close[i] - lo) / (h - lo) : 0.5
+            int r0 = math.max(0, math.min(vpRows - 1, int(math.floor((lo - bot) / step))))
+            int r1 = math.max(0, math.min(vpRows - 1, int(math.floor((h - bot) / step))))
+            float share = v / (r1 - r0 + 1)
+            for r = r0 to r1
+                array.set(rowBuy, r, array.get(rowBuy, r) + share * bfrac)
+                array.set(rowSell, r, array.get(rowSell, r) + share * (1 - bfrac))
+        array<float> rowTot = array.new<float>(vpRows, 0.0)
+        float mx = 0.0
+        float all = 0.0
+        int poc = 0
+        for r = 0 to vpRows - 1
+            float t = array.get(rowBuy, r) + array.get(rowSell, r)
+            array.set(rowTot, r, t)
+            all += t
+            if t > mx
+                mx := t
+                poc := r
+        // 70% value area around the POC
+        int up = poc
+        int dn = poc
+        float acc = array.get(rowTot, poc)
+        while acc < all * 0.7 and (up < vpRows - 1 or dn > 0)
+            float nu = up < vpRows - 1 ? array.get(rowTot, up + 1) : -1.0
+            float nd = dn > 0 ? array.get(rowTot, dn - 1) : -1.0
+            if nu >= nd
+                up += 1
+                acc += nu
+            else
+                dn -= 1
+                acc += nd
+        int x0 = bar_index + 3
+        if mx > 0
+            for r = 0 to vpRows - 1
+                float yb = bot + r * step
+                float yt = yb + step
+                int wB = int(math.round(vpWidth * array.get(rowBuy, r) / mx))
+                int wS = int(math.round(vpWidth * array.get(rowSell, r) / mx))
+                int tr = r >= dn and r <= up ? 55 : 80
+                if wB > 0
+                    array.push(vpBoxes, box.new(x0, yt, x0 + wB, yb, border_color = color.new(cBSL, 100), bgcolor = color.new(cBSL, tr)))
+                if wS > 0
+                    array.push(vpBoxes, box.new(x0 + wB, yt, x0 + wB + wS, yb, border_color = color.new(cSSL, 100), bgcolor = color.new(cSSL, tr)))
+            float pocY = bot + (poc + 0.5) * step
+            float vah = bot + (up + 1) * step
+            float val = bot + dn * step
+            array.push(vpLines, line.new(bar_index - n + 1, pocY, x0 + vpWidth, pocY, color = color.new(#ff9800, 0), width = 2))
+            array.push(vpLines, line.new(bar_index - n + 1, vah, x0 + vpWidth, vah, color = color.new(#ff9800, 40), style = line.style_dotted))
+            array.push(vpLines, line.new(bar_index - n + 1, val, x0 + vpWidth, val, color = color.new(#ff9800, 40), style = line.style_dotted))
+            array.push(vpLabels, label.new(x0 + vpWidth, pocY, "POC " + str.tostring(pocY, format.mintick), style = label.style_label_left, color = color.new(#ff9800, 0), textcolor = color.white, size = size.small))
+            array.push(vpLabels, label.new(x0 + vpWidth, vah, "VAH " + str.tostring(vah, format.mintick), style = label.style_label_left, color = color.new(#ff9800, 100), textcolor = #ff9800, size = size.small))
+            array.push(vpLabels, label.new(x0 + vpWidth, val, "VAL " + str.tostring(val, format.mintick), style = label.style_label_left, color = color.new(#ff9800, 100), textcolor = #ff9800, size = size.small))

@@ -28,6 +28,7 @@ import earnings
 import screener
 import leaps
 import putsell
+import claude_chat
 import smartmoney
 import seasonality
 import analyzer
@@ -35,6 +36,7 @@ import etf
 import fundamentals
 from econ_calendar import usd_events
 from fear_greed import fear_greed
+from nowflation import nowflation
 from breadth import breadth
 from fees import order_fees
 from options_data import GEX_DAYS, GEX_MAX_EXPS, QuoteError, chain, gex, news, quote, vix, vix_history, vxn, vxn_history
@@ -268,6 +270,8 @@ class Handler(BaseHTTPRequestHandler):
         elif url.path in STATIC:
             with open(os.path.join(HERE, "web", url.path.lstrip("/")), "rb") as f:
                 self.send(200, f.read(), STATIC[url.path])
+        elif url.path == "/api/chat":
+            self.guard(claude_chat.messages)
         elif url.path == "/api/chain":
             ticker = q.get("ticker", "").strip()
             if not ticker:
@@ -298,6 +302,8 @@ class Handler(BaseHTTPRequestHandler):
             self.guard(usd_events)
         elif url.path == "/api/feargreed":
             self.guard(fear_greed)
+        elif url.path == "/api/nowflation":
+            self.guard(nowflation)
         elif url.path == "/api/breadth":
             self.guard(breadth)
         elif url.path == "/api/seasonality":
@@ -434,7 +440,12 @@ class Handler(BaseHTTPRequestHandler):
                 tracker.save(DB, trades)
             return out
 
-        if path == "/api/fees":
+        if path == "/api/chat":
+            try:
+                self.send(200, claude_chat.add(body.get("text")))
+            except ValueError as e:
+                self.send(400, {"error": str(e)})
+        elif path == "/api/fees":
             self.guard(fee_quote)
         elif path == "/api/trades":
             self.guard(add)
@@ -480,7 +491,7 @@ def open_chart(symbol):
 
 
 TV_LAYOUT = "https://www.tradingview.com/chart/8Ie4duiG/"   # the owner's "Option Layout" chart
-TV_COLORS = {"call": "#f23645", "put": "#089981", "flip": "#2962ff", "strike": "#787b86"}
+TV_COLORS = {"call": "#f23645", "put": "#089981", "flip": "#2962ff", "zero": "#ff9800", "strike": "#787b86"}
 _tv_lock = threading.Lock()
 
 
@@ -601,7 +612,7 @@ def tv_lines(symbol, lines, clear_prefix=None):
         kind = l.get("kind") if l.get("kind") in TV_COLORS or l.get("kind") == "level" else "strike"
         color = l.get("color") if kind == "level" and re.fullmatch(r"#[0-9a-fA-F]{6}", str(l.get("color") or "")) else TV_COLORS.get(kind, "#787b86")
         label = _TV_LABEL.sub("", str(l.get("label") or ""))[:60] or f"{price:g}"
-        prefix = {"call": "Call wall", "put": "Put wall", "flip": "Gamma flip"}.get(kind)
+        prefix = {"call": "Call wall", "put": "Put wall", "flip": "Gamma flip", "zero": "Zero-gamma"}.get(kind)
         out.append({"price": price, "text": label, "color": color, "prefix": prefix})
     clear = _TV_LABEL.sub("", str(clear_prefix or ""))[:40] or None
     with _tv_lock:

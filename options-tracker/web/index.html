@@ -9,7 +9,7 @@
 :root {
   --bg: #eef3f9; --panel: #ffffff; --text: #16202b; --muted: #5f6b7a; --line: #dde5ef;
   --itm: #eaf4ff; --spot: #f2a20c; --hover: #d6ebff;
-  --up: #12805c; --down: #c23b3b; --warn-bg: #fff4e0; --warn: #8a5300; --flag: #7a3fd1;
+  --nf-rt: #2563eb; --nf-ga: #c97a00; --nf-cpi: #c23b3b; --up: #12805c; --down: #c23b3b; --warn-bg: #fff4e0; --warn: #8a5300; --flag: #7a3fd1;
   --shadow: 0 1px 2px rgba(20,45,80,.06), 0 6px 18px rgba(20,45,80,.07);
   --well: #e3ecf6; --well-shadow: inset 0 2px 4px rgba(20,45,80,.14);
   /* embossed light-blue buttons */
@@ -24,7 +24,7 @@
   :root:not([data-theme="light"]) {
     --bg: #0e1319; --panel: #161c24; --text: #e6ebf1; --muted: #93a0ae; --line: #27313d;
     --itm: #16243a; --spot: #f2b33d; --hover: #1f3550;
-    --up: #3fc597; --down: #f07272; --warn-bg: #3a2c12; --warn: #f5c46b; --flag: #b48cf5;
+    --nf-rt: #6ea8ff; --nf-ga: #f5b545; --nf-cpi: #f07272; --up: #3fc597; --down: #f07272; --warn-bg: #3a2c12; --warn: #f5c46b; --flag: #b48cf5;
     --shadow: 0 1px 2px rgba(0,0,0,.4), 0 6px 18px rgba(0,0,0,.35);
     --well: #0f151c; --well-shadow: inset 0 2px 5px rgba(0,0,0,.55);
     --btn-edge: #3e6d9c; --btn-drop: rgba(0,0,0,.5); --pri-edge: #2f6aa5;
@@ -34,7 +34,7 @@
 :root[data-theme="dark"] {
   --bg: #0e1319; --panel: #161c24; --text: #e6ebf1; --muted: #93a0ae; --line: #27313d;
   --itm: #16243a; --spot: #f2b33d; --hover: #1f3550;
-  --up: #3fc597; --down: #f07272; --warn-bg: #3a2c12; --warn: #f5c46b; --flag: #b48cf5;
+  --nf-rt: #6ea8ff; --nf-ga: #f5b545; --nf-cpi: #f07272; --up: #3fc597; --down: #f07272; --warn-bg: #3a2c12; --warn: #f5c46b; --flag: #b48cf5;
   --shadow: 0 1px 2px rgba(0,0,0,.4), 0 6px 18px rgba(0,0,0,.35);
   --well: #0f151c; --well-shadow: inset 0 2px 5px rgba(0,0,0,.55);
   --btn-edge: #3e6d9c; --btn-drop: rgba(0,0,0,.5); --pri-edge: #2f6aa5;
@@ -841,6 +841,22 @@ table.ana td.n, table.ana th.n { text-align: right; white-space: nowrap; }
 .ana-path p { margin: 4px 0 0; }
 .ana-img { width: 100%; max-width: 1100px; border-radius: 10px; display: block; margin-top: 10px; }
 /* seasonality */
+/* Nowflation tab: daily inflation lines vs official CPI */
+.nf-legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 8px; }
+.nf-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.nf-legend i { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+.nf-legend i.dot { width: 8px; height: 8px; border-radius: 50%; }
+.nf-chart { position: relative; margin-top: 8px; }
+.nf-chart svg { display: block; width: 100%; height: 320px; overflow: visible; }
+.nf-chart .grid line { stroke: var(--line); }
+.nf-chart .grid text, .nf-chart .xax text { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.nf-chart .ln { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.nf-chart .cur { stroke: var(--muted); stroke-dasharray: 3 3; }
+.nf-tip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+  padding: 6px 9px; font-size: 12px; box-shadow: var(--shadow); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.nf-tip b { display: block; margin-bottom: 2px; }
+.nf-tip .r { display: flex; align-items: center; gap: 6px; }
+.nf-tip .r i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
 .sea-sum { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-top: 12px; }
 .sea-card { background: var(--well); border-radius: 10px; padding: 10px 12px; }
 .sea-card b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
@@ -905,6 +921,7 @@ table.sea td.part { font-style: italic; }
       <button id="tab-analyze">Chart Analyzer</button>
       <button id="tab-fund">Fundamentals</button>
       <button id="tab-etf">ETF Profile</button>
+      <button id="tab-nowf">Nowflation</button>
     </div>
     <span class="note">Yahoo Finance data, delayed about 15 min. Greeks and projections use Black-Scholes (4% rate).<span id="mkt-dot" class="mkt-dot closed" role="img" aria-label="Market closed" title="Market closed"></span></span>
     <div class="vol-stack">
@@ -1054,6 +1071,7 @@ table.sea td.part { font-style: italic; }
             <button type="button" data-view="chart">Chart</button>
           </div>
           <span class="grow"></span>
+          <button class="ghost small" type="button" id="gexTvAll" title="Draws the call wall, put wall, gamma flip and zero-gamma price on this ticker's TradingView chart in Chrome, replacing the GEX lines drawn before">Draw GEX on TradingView</button>
           <div class="inline note">
             <label style="flex-direction:row;align-items:center;gap:6px">Expirations <select id="gexExps"
               title="Which expirations' open interest goes into GEX (it doesn't follow the chain's expiration)">
@@ -1557,6 +1575,34 @@ table.sea td.part { font-style: italic; }
     <div id="etfErr" class="err hidden"></div>
     <div class="etf-cols" id="etfCols"></div>
     <p class="note" style="margin-top:12px">Fund data from Yahoo; holdings and sector weights are as last reported by the fund and can be weeks old. Returns are price returns with dividends added back.</p>
+  </section>
+  <section id="view-nowf" class="hidden">
+    <div class="panel">
+      <div class="lp-top">
+        <h2>Nowflation</h2>
+        <span class="lp-meta" id="nfMeta">A daily read on US inflation, ahead of the monthly CPI report.</span>
+        <span class="grow"></span>
+        <div class="tabs mini" id="nfRange" role="group" aria-label="Chart range">
+          <button type="button" data-d="182">6M</button>
+          <button type="button" data-d="365" class="on">1Y</button>
+          <button type="button" data-d="1095">3Y</button>
+          <button type="button" data-d="0">Max</button>
+        </div>
+        <button class="ghost small" type="button" id="nfRefresh">Refresh</button>
+      </div>
+      <div class="sea-sum" id="nfSum"></div>
+    </div>
+    <div id="nfErr" class="err hidden"></div>
+    <div class="panel">
+      <h2 style="margin:0">Inflation, year over year <span class="lp-meta" id="nfChartMeta"></span></h2>
+      <div class="nf-legend">
+        <span><i style="background:var(--nf-rt)"></i>Nowflation Realtime</span>
+        <span><i style="background:var(--nf-ga)"></i>Nowflation CPI Gauge</span>
+        <span><i class="dot" style="background:var(--nf-cpi)"></i>Official CPI (monthly)</span>
+      </div>
+      <div class="nf-chart" id="nfChart"></div>
+    </div>
+    <p class="note" style="margin-top:12px">Data: <a href="https://nowflation.com/" target="_blank" rel="noopener">Nowflation</a> (nowflation.com), updated each morning before the open; it blends live prices (rents, gas, cars) with the latest BLS subindexes, so it is an estimate, not an official figure. <b>Realtime</b> is Nowflation's own daily inflation rate; the <b>CPI Gauge</b> estimates what CPI would read with today's inputs. Official CPI is CPI-U year over year from the BLS (October 2025 was never published, so it is bridged the way the BLS does). Refreshed at most hourly.</p>
   </section>
   </main>
 
@@ -2762,7 +2808,7 @@ $("#vxnDraw").onclick = async () => {
 setInterval(loadVxn, VIX_EVERY);
 
 /* ================= tabs ================= */
-const TABS = ["chain", "builder", "trades", "screener", "leaps", "puts", "smart", "season", "analyze", "fund", "etf"];
+const TABS = ["chain", "builder", "trades", "screener", "leaps", "puts", "smart", "season", "analyze", "fund", "etf", "nowf"];
 function showTab(name) {
   for (const t of TABS) {
     $("#tab-" + t).classList.toggle("on", t === name);
@@ -2779,9 +2825,99 @@ function showTab(name) {
   if (name === "analyze") anaOpen();
   if (name === "etf") etfOpen();
   if (name === "fund") fundOpen();
+  if (name === "nowf") nfOpen();
 }
 for (const t of TABS) $("#tab-" + t).onclick = () => showTab(t);
 const tabOn = name => !$("#view-" + name).classList.contains("hidden");
+
+/* ================= Nowflation (daily inflation) ================= */
+let nfData = null, nfAt = 0;
+const nfPct = (v, d = 2) => v == null ? "–" : v.toFixed(d) + "%";
+const nfPts = v => v == null ? "–" : `<span class="${v > 0 ? "down" : v < 0 ? "up" : ""}">${v > 0 ? "+" : ""}${v.toFixed(2)} pts</span>`;
+function nfOpen() { if (!nfData || Date.now() - nfAt > 30 * 60e3) loadNf(); }
+async function loadNf() {
+  $("#nfMeta").textContent = "Loading…";
+  try {
+    const d = await api("/api/nowflation");
+    nfData = d; nfAt = Date.now();
+    $("#nfErr").classList.add("hidden");
+    $("#nfMeta").textContent = `Nowflation for ${d.realtime.date} · fetched ${d.fetched}${d.warning ? " · " + d.warning : ""}`;
+    nfTiles(); nfChart();
+  } catch (err) {
+    $("#nfMeta").textContent = "";
+    $("#nfErr").textContent = err.message; $("#nfErr").classList.remove("hidden");
+  }
+}
+function nfTiles() {
+  const d = nfData, r = d.realtime, g = d.gauge, c = d.cpi_last;
+  const mon = c ? new Date(c.month + "-15").toLocaleString("en-US", { month: "long", year: "numeric" }) : "";
+  $("#nfSum").innerHTML = [
+    ["Nowflation Realtime", nfPct(r.yoy), `${nfPts(r.d1)} on the day · ${nfPts(r.w1)} on the week`],
+    ["CPI Gauge (CPI if read today)", nfPct(g.yoy), `${nfPts(g.d1)} on the day · ${nfPts(g.m1)} in a month`],
+    ["Official CPI", c ? nfPct(c.yoy, 1) : "–", c ? `${mon} report (BLS)` : "BLS data unavailable"],
+    ["Realtime vs official CPI", d.gap == null ? "–" : nfPts(d.gap), d.gap == null ? "" : d.gap < 0 ? "Running cooler than the last CPI print" : "Running hotter than the last CPI print"],
+    ["Realtime, 52-week range", `${nfPct(r.lo52)} – ${nfPct(r.hi52)}`, `${nfPts(r.y1)} vs a year ago`],
+  ].map(([k, v, s]) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join("");
+}
+function nfChart() {
+  if (!nfData) return;
+  const on = $("#nfRange .on"), days = on ? +on.dataset.d : 365;
+  const last = nfData.series.realtime.at(-1)[0];
+  const from = days ? new Date(Date.parse(last) - days * 864e5).toISOString().slice(0, 10) : "0";
+  const rt = nfData.series.realtime.filter(p => p[0] >= from), ga = nfData.series.gauge.filter(p => p[0] >= from);
+  const cpi = nfData.cpi.filter(p => p[0] >= from);
+  const all = [...rt, ...ga, ...cpi].map(p => p[1]);
+  if (!rt.length) { $("#nfChart").innerHTML = ""; return; }
+  let lo = Math.floor(Math.min(...all) * 2) / 2, hi = Math.ceil(Math.max(...all) * 2) / 2;
+  if (hi - lo < 1) hi = lo + 1;
+  const W = 900, H = 320, L = 40, R = 12, T = 10, B = 26;
+  const t0 = Date.parse(rt[0][0]), t1 = Date.parse(last);
+  const X = d => L + (Date.parse(d) - t0) / Math.max(1, t1 - t0) * (W - L - R);
+  const Y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+  const step = (hi - lo) > 6 ? 2 : (hi - lo) > 3 ? 1 : 0.5;
+  let grid = "";
+  for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step)
+    grid += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end">${+v.toFixed(1)}%</text>`;
+  const span = (t1 - t0) / 864e5;
+  let xax = "";
+  const d0 = new Date(t0);
+  for (let d = new Date(d0.getFullYear(), d0.getMonth() + 1, 1); d.getTime() <= t1; d.setMonth(d.getMonth() + (span > 1500 ? 12 : span > 600 ? 3 : 1))) {
+    if (span > 1500 && d.getMonth() !== 0) { d.setMonth(0); d.setFullYear(d.getFullYear() + 1); if (d.getTime() > t1) break; }
+    const x = X(d.toISOString().slice(0, 10));
+    xax += `<text x="${x}" y="${H - 6}" text-anchor="middle">${span > 600 ? d.getFullYear() + (span > 1500 ? "" : " " + d.toLocaleString("en-US", { month: "short" })) : d.toLocaleString("en-US", { month: "short" })}</text>`;
+  }
+  const path = s => s.map((p, i) => `${i ? "L" : "M"}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join("");
+  const dots = cpi.map(p => `<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="3.5" fill="var(--nf-cpi)"><title>CPI ${p[0].slice(0, 7)}: ${p[1].toFixed(1)}%</title></circle>`).join("");
+  $("#nfChart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Nowflation Realtime and CPI Gauge vs official CPI, year over year">
+    <g class="grid">${grid}</g><g class="xax">${xax}</g>
+    <path class="ln" d="${path(ga)}" stroke="var(--nf-ga)"/><path class="ln" d="${path(rt)}" stroke="var(--nf-rt)"/>${dots}
+    <line class="cur" id="nfCur" y1="${T}" y2="${H - B}" x1="-10" x2="-10"/></svg><div class="nf-tip hidden" id="nfTip"></div>`;
+  $("#nfChartMeta").textContent = `${rt[0][0]} to ${last}`;
+  const svg = $("#nfChart svg"), tip = $("#nfTip"), gm = new Map(ga.map(p => [p[0], p[1]]));
+  svg.onmousemove = e => {
+    const b = svg.getBoundingClientRect(), fx = (e.clientX - b.left) / b.width * W;
+    let best = rt[0];
+    for (const p of rt) if (Math.abs(X(p[0]) - fx) < Math.abs(X(best[0]) - fx)) best = p;
+    const cp = [...cpi].reverse().find(p => p[0] <= best[0]);
+    $("#nfCur").setAttribute("x1", X(best[0])); $("#nfCur").setAttribute("x2", X(best[0]));
+    tip.innerHTML = `<b>${new Date(best[0] + "T12:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</b>
+      <div class="r"><i style="background:var(--nf-rt)"></i>Realtime ${best[1].toFixed(2)}%</div>
+      <div class="r"><i style="background:var(--nf-ga)"></i>CPI Gauge ${gm.has(best[0]) ? gm.get(best[0]).toFixed(2) + "%" : "–"}</div>
+      ${cp ? `<div class="r"><i style="background:var(--nf-cpi)"></i>CPI ${cp[0].slice(0, 7)} ${cp[1].toFixed(1)}%</div>` : ""}`;
+    tip.classList.remove("hidden");
+    const px = X(best[0]) / W * b.width;
+    tip.style.left = Math.min(b.width - tip.offsetWidth, Math.max(0, px + 12)) + "px"; tip.style.top = "10px";
+  };
+  svg.onmouseleave = () => { tip.classList.add("hidden"); $("#nfCur").setAttribute("x1", -10); $("#nfCur").setAttribute("x2", -10); };
+}
+$("#nfRange").onclick = e => {
+  const b = e.target.closest("button"); if (!b) return;
+  document.querySelectorAll("#nfRange button").forEach(x => x.classList.toggle("on", x === b));
+  store.set("nfRange", b.dataset.d); nfChart();
+};
+{ const r = store.get("nfRange", null); if (r != null) document.querySelectorAll("#nfRange button").forEach(x => x.classList.toggle("on", x.dataset.d === String(r))); }
+$("#nfRefresh").onclick = () => loadNf();
+window.addEventListener("resize", () => { if (tabOn("nowf")) nfChart(); });
 
 /* ================= fundamentals ================= */
 let fundSeq = 0, fundData = null;
@@ -3561,7 +3697,7 @@ function gexOiTable(d, rows, step) {
 const ctxMenu = document.createElement("div");
 ctxMenu.className = "ctx-menu"; ctxMenu.id = "ctxMenu"; ctxMenu.setAttribute("role", "menu"); ctxMenu.hidden = true;
 document.body.appendChild(ctxMenu);
-const TV_SW = { call: "#f23645", put: "#089981", flip: "#2962ff", strike: "#787b86" };
+const TV_SW = { call: "#f23645", put: "#089981", flip: "#2962ff", zero: "#ff9800", strike: "#787b86" };
 function ctxClose() { ctxMenu.hidden = true; }
 $("#gexBody").addEventListener("contextmenu", e => {
   const row = e.target.closest("[data-k]");
@@ -3598,6 +3734,22 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && !ctxMenu.h
 window.addEventListener("scroll", ctxClose, true);
 window.addEventListener("blur", ctxClose);
 
+/* One click: every GEX level for the ticker on its TradingView chart (old GEX lines are replaced by the server) */
+$("#gexTvAll").onclick = async () => {
+  const d = gexData;
+  if (!d) { toast("Load a ticker's GEX first", false); return; }
+  const lines = [["call", d.call_wall, "Call wall"], ["put", d.put_wall, "Put wall"], ["flip", d.gamma_flip, "Gamma flip"], ["zero", d.profile_flip, "Zero-gamma"]]
+    .filter(([, p]) => p != null && p > 0)
+    .map(([kind, price, name]) => ({ kind, price, label: `${name} ${f2(price)} (GEX)` }));
+  if (!lines.length) { toast("No GEX levels to draw", false); return; }
+  const btn = $("#gexTvAll"); btn.disabled = true;
+  toast(`Drawing ${lines.length} GEX levels on the ${d.ticker} TradingView chart…`, false);
+  try {
+    await api("/api/tv-line", { symbol: d.ticker, lines });
+    toast(`Drew ${lines.map(l => l.label.replace(" (GEX)", "")).join(", ")} on the ${d.ticker} TradingView chart in Chrome`, false);
+  } catch (err) { toast(`Couldn't draw the GEX levels: ${err.message}`, false); }
+  btn.disabled = false;
+};
 function gexCenter() {
   const box = $("#gxLadder") || $("#gexChart .gx-ladder"), s = box && box.querySelector(".gx-spot, .gx-spot-tr");
   if (box && s) box.scrollTop = Math.max(0, s.offsetTop - box.clientHeight / 2);
@@ -6603,6 +6755,160 @@ loadVxn();
   setInterval(update, 30000);
 })();
 
+</script>
+<!-- Ask Claude chat: messages go to a Claude Code session on this Mac through /api/chat (claude_chat.py). -->
+<style>
+.ac-fab { position: fixed; z-index: 45; right: 18px; bottom: 18px; display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--pri-border); border-radius: 999px; padding: 10px 16px 10px 13px;
+  background: linear-gradient(180deg, var(--pri-top), var(--pri-bot)); color: var(--btn-text); font: 700 14px/1 -apple-system, BlinkMacSystemFont, sans-serif; cursor: pointer; box-shadow: 0 2px 0 var(--pri-edge), 0 8px 22px var(--btn-drop); }
+.ac-fab svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ac-fab i { font-style: normal; background: var(--down); color: #fff; border-radius: 9px; min-width: 18px; height: 18px; font-size: 11px; line-height: 18px; text-align: center; padding: 0 4px; }
+.ac-fab[hidden], .ac-fab i[hidden], .ac[hidden] { display: none; }
+.ac { position: fixed; z-index: 46; right: 18px; bottom: 18px; width: min(420px, calc(100vw - 36px)); height: min(600px, calc(100vh - 36px)); background: var(--panel); color: var(--text);
+  border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 18px 50px rgba(0,0,0,.28); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden; }
+.ac-head { display: flex; align-items: center; gap: 10px; padding: 11px 12px 11px 14px; border-bottom: 1px solid var(--line); background: var(--itm); }
+.ac-head b { font-size: 15px; display: block; }
+.ac-head .st { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.ac-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
+.ac-dot.on { background: var(--up); } .ac-dot.off { background: var(--spot); }
+.ac-head .hb { margin-left: auto; display: flex; gap: 4px; }
+.ac-head .hb button { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 12.5px; font-weight: 600; padding: 4px 8px; border-radius: 6px; }
+.ac-head .hb button:hover { background: var(--panel); color: var(--text); }
+.ac-head .hb .cx { font-size: 20px; line-height: 1; padding: 2px 8px; }
+.ac-log { overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.ac-empty { color: var(--muted); font-size: 13px; display: grid; gap: 8px; }
+.ac-empty .ex { display: flex; flex-wrap: wrap; gap: 6px; }
+.ac-empty .ex button { border: 1px solid var(--line); background: var(--bg); color: var(--text); border-radius: 999px; padding: 5px 10px; font-size: 12.5px; cursor: pointer; }
+.ac-empty .ex button:hover { border-color: var(--pri-border); }
+.ac-m { max-width: 88%; padding: 8px 11px; border-radius: 12px; font-size: 13.5px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ac-m.me { align-self: flex-end; background: var(--nf-rt); color: #fff; border-bottom-right-radius: 4px; }
+.ac-m.ai { align-self: flex-start; background: var(--bg); border-bottom-left-radius: 4px; }
+.ac-m.ai a { color: var(--nf-rt); }
+.ac-meta { font-size: 11.5px; color: var(--muted); margin-top: -6px; display: flex; align-items: center; gap: 6px; }
+.ac-meta.me { align-self: flex-end; }
+.ac-meta .s { width: 7px; height: 7px; border-radius: 50%; background: var(--spot); }
+@media (prefers-reduced-motion: no-preference) { .ac-meta .s { animation: acp 1.2s ease-in-out infinite; } @keyframes acp { 50% { opacity: .3; } } }
+.ac-form { border-top: 1px solid var(--line); padding: 10px; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: end; }
+.ac-form textarea { resize: none; min-height: 40px; max-height: 140px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; color: var(--text); font: inherit; font-size: 14px; }
+.ac-form textarea:focus { border-color: var(--pri-border); outline: none; }
+.ac-form button { height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--pri-border); background: linear-gradient(180deg, var(--pri-top), var(--pri-bot)); color: var(--btn-text); font-weight: 700; cursor: pointer; }
+.ac-form button:disabled { opacity: .5; cursor: default; }
+.ac-form .msg { grid-column: 1 / -1; font-size: 12px; color: var(--muted); }
+.ac-form .msg:empty { display: none; }
+.ac-form .ac-mic { width: 40px; padding: 0; border-radius: 50%; background: var(--panel); color: var(--muted); border-color: var(--line); display: grid; place-items: center; }
+.ac-mic svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ac-form .ac-mic[aria-pressed="true"] { background: var(--down); border-color: var(--down); color: #fff; }
+@media (prefers-reduced-motion: no-preference) { .ac-form .ac-mic[aria-pressed="true"] { animation: acmic 1.2s ease-in-out infinite; } @keyframes acmic { 50% { box-shadow: 0 0 0 6px rgba(194,59,59,.25); } } }
+.ac-mic[hidden] { display: none !important; }
+</style>
+<button type="button" class="ac-fab" id="ac-fab" aria-controls="ac" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Option Bot<i id="ac-badge" hidden></i></button>
+<section class="ac" id="ac" role="dialog" aria-label="Option Bot" hidden>
+  <div class="ac-head"><div><b>Option Bot</b><div class="st"><span class="ac-dot" id="ac-dot"></span><span id="ac-status">Checking…</span></div></div>
+    <div class="hb"><button type="button" id="ac-clear" title="Hide older messages on this device">Clear</button><button type="button" class="cx" id="ac-x" aria-label="Close chat">×</button></div></div>
+  <div class="ac-log" id="ac-log" aria-live="polite"></div>
+  <form class="ac-form" id="ac-form"><textarea id="ac-in" rows="1" placeholder="Ask or tell Option Bot anything…" aria-label="Message to Option Bot"></textarea><button type="button" class="ac-mic" id="ac-mic" aria-pressed="false" aria-label="Speak your message" title="Speak your message" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button type="submit" id="ac-send">Send</button><div class="msg" id="ac-msg"></div></form>
+</section>
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const LBL = { new: "Waiting for Claude Code", sent: "Sent · Claude is on it", working: "Claude is working on it", done: "" };
+  let rows = [], listening = false, open = false, seen = "", timer = null, stick = true;
+  const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) || ""; localStorage.setItem(k, v); } catch (e) { return ""; } };
+  seen = ls("trk-chat-seen");
+  const when = iso => { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); };
+  function links(el, s) {
+    String(s).split(/(https?:\/\/[^\s<>"')\]]+)/g).forEach((p, i) => {
+      if (i % 2 && /^https:\/\/|^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(p)) { const a = document.createElement("a"); a.href = p; a.target = "_blank"; a.rel = "noopener"; a.textContent = p; el.append(a); }
+      else if (p) el.append(document.createTextNode(p));
+    });
+  }
+  function render() {
+    const unread = rows.filter(m => m.reply && m.replied_at > seen).length;
+    $("ac-badge").hidden = open || !unread; $("ac-badge").textContent = unread;
+    $("ac-dot").className = "ac-dot " + (listening ? "on" : "off");
+    $("ac-status").textContent = listening ? "Claude Code is listening on this Mac" : "Claude Code isn't watching. Messages wait until it is.";
+    if (!open) return;
+    const log = $("ac-log"), atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 40, cut = ls("trk-chat-cut");
+    const show = rows.filter(m => m.at > cut).slice(-60);
+    log.replaceChildren();
+    if (!show.length) {
+      const e = document.createElement("div"); e.className = "ac-empty";
+      e.innerHTML = `<div>Type a request and it goes to Claude Code on this Mac, with the same tools as the terminal: log a trade, mark levels on TradingView, find put credit spreads, map potential paths.</div><div class="ex"></div>`;
+      ["Mark PDH/PDL on MES and MNQ", "Find me put credit spreads", "Potential paths on SPY", "What's my P/L this week?"].forEach(t => {
+        const b = document.createElement("button"); b.type = "button"; b.textContent = t;
+        b.addEventListener("click", () => { $("ac-in").value = t; $("ac-in").focus(); fit(); }); e.lastChild.append(b);
+      });
+      log.append(e); return;
+    }
+    show.forEach(m => {
+      const a = document.createElement("div"); a.className = "ac-m me"; a.textContent = m.text; log.append(a);
+      const lbl = LBL[m.status] || "", mm = document.createElement("div"); mm.className = "ac-meta me";
+      if (lbl && !m.reply) { const s = document.createElement("span"); s.className = "s"; mm.append(s); }
+      mm.append(document.createTextNode(when(m.at) + (lbl && !(m.reply && m.status === "done") ? " · " + lbl : ""))); log.append(mm);
+      if (m.reply) {
+        const r = document.createElement("div"); r.className = "ac-m ai"; links(r, m.reply); log.append(r);
+        const rm = document.createElement("div"); rm.className = "ac-meta"; rm.textContent = "Option Bot · " + when(m.replied_at) + (m.status === "working" ? " · still working" : ""); log.append(rm);
+      }
+    });
+    if (atEnd || stick) log.scrollTop = log.scrollHeight;
+    stick = false;
+    const last = rows.reduce((x, m) => m.replied_at && m.replied_at > x ? m.replied_at : x, seen);
+    if (last !== seen) { seen = last; ls("trk-chat-seen", last); }
+  }
+  async function poll() {
+    clearTimeout(timer);
+    try { const r = await fetch("/api/chat"); const d = await r.json(); rows = Array.isArray(d.messages) ? d.messages : []; listening = !!d.listening; render(); } catch (e) {}
+    timer = setTimeout(poll, open || rows.some(m => m.status !== "done") ? 4000 : 30000);
+  }
+  const fit = () => { const i = $("ac-in"); i.style.height = "auto"; i.style.height = Math.min(140, i.scrollHeight + 2) + "px"; };
+  function setOpen(v) {
+    open = v; $("ac").hidden = !v; $("ac-fab").hidden = v; $("ac-fab").setAttribute("aria-expanded", String(v)); ls("trk-chat-open", v ? "1" : "0");
+    if (v) { stick = true; render(); poll(); $("ac-in").focus(); } else { render(); $("ac-fab").focus(); }
+  }
+  $("ac-fab").addEventListener("click", () => setOpen(true));
+  $("ac-x").addEventListener("click", () => setOpen(false));
+  $("ac-clear").addEventListener("click", () => { ls("trk-chat-cut", new Date().toISOString().slice(0, 19)); render(); });
+  $("ac").addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); setOpen(false); } });
+  $("ac-in").addEventListener("input", fit);
+  $("ac-in").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("ac-form").requestSubmit(); } });
+  /* Microphone: the browser's speech recognition (Chrome sends the audio to Google to transcribe). Needs a secure
+     page, so it shows on this Mac (127.0.0.1) but not over the home-Wi-Fi link. */
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition, mic = $("ac-mic");
+  let rec = null, recBase = "", recOn = false;
+  const micUi = on => { recOn = on; mic.setAttribute("aria-pressed", String(on)); mic.title = on ? "Stop listening" : "Speak your message"; mic.setAttribute("aria-label", mic.title); };
+  if (SR && window.isSecureContext) {
+    mic.hidden = false;
+    mic.addEventListener("click", () => {
+      if (recOn && rec) { rec.stop(); return; }
+      rec = new SR(); rec.lang = "en-US"; rec.continuous = true; rec.interimResults = true;
+      recBase = $("ac-in").value; $("ac-msg").textContent = "";
+      rec.onresult = ev => {
+        let txt = ""; for (let i = 0; i < ev.results.length; i++) txt += ev.results[i][0].transcript;
+        const sep = recBase && !/\s$/.test(recBase) ? " " : "";
+        $("ac-in").value = recBase + sep + txt.trim(); fit();
+      };
+      rec.onerror = ev => { if (ev.error === "not-allowed" || ev.error === "service-not-allowed") $("ac-msg").textContent = "Microphone access is blocked. Allow it for the tracker in Chrome's site settings.";
+        else if (ev.error !== "no-speech" && ev.error !== "aborted") $("ac-msg").textContent = "Dictation stopped (" + ev.error + ")."; };
+      rec.onend = () => micUi(false);
+      try { rec.start(); micUi(true); } catch (x) { micUi(false); }
+    });
+  }
+  $("ac-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    if (recOn && rec) rec.stop();
+    const text = $("ac-in").value.trim(), btn = $("ac-send"), msg = $("ac-msg");
+    if (!text || btn.disabled) return;
+    btn.disabled = true; msg.textContent = "";
+    try {
+      const r = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) });
+      const d = await r.json(); if (!r.ok) throw new Error(d.error || "couldn't send");
+      $("ac-in").value = ""; fit(); stick = true;
+      if (!listening) msg.textContent = "Claude Code isn't watching right now. Your message is saved, and Claude will answer it when a session opens.";
+      await poll();
+    } catch (x) { msg.textContent = "Couldn't send it: " + x.message; }
+    btn.disabled = false; $("ac-in").focus();
+  });
+  if (ls("trk-chat-open") === "1") setOpen(true); else poll();
+})();
 </script>
 </body>
 </html>
