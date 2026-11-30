@@ -2626,12 +2626,14 @@ function renderVxn() {
   const ch = $("#vxnChg");
   ch.textContent = (d.change >= 0 ? "▲ " : "▼ ") + Math.abs(d.change).toFixed(2);
   ch.className = d.change >= 0 ? "down" : "up";
+  if (d.stale) ch.textContent += ` · ${new Date(d.as_of + "T12:00").toLocaleDateString([], { weekday: "short" })} close`;
   const zone = $("#vxnZone");
   zone.hidden = false; zone.textContent = z.label; zone.style.background = z.color;
   $("#vxnCash").textContent = z.cash;
   const nx = VXN_ZONES[i + 1];
   $("#vxnBadge").title = `${z.label} (VXN ${vxnRange(i)}): ${z.sub}. Keep ${z.cash} on the sidelines.`
-    + (nx ? `\nNext zone up at ${nx.from}: ${nx.label}, ${nx.cash}.` : "") + "\n\nClick for the full table and chart.";
+    + (nx ? `\nNext zone up at ${nx.from}: ${nx.label}, ${nx.cash}.` : "")
+    + (d.stale ? `\n\nYahoo has no live VXN quote right now; showing the ${d.as_of} close.` : "") + "\n\nClick for the full table and chart.";
   vxnEffects();
   if (vxnOpen()) vxnRender();
 }

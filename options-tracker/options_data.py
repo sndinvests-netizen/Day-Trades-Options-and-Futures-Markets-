@@ -237,14 +237,28 @@ def _vol_quote(sym, name):
     yf = _yf()
 
     def fetch():
+        t = yf.Ticker("^" + sym)
         try:
-            fi = yf.Ticker("^" + sym).fast_info
-            return float(fi["last_price"]), float(fi["previous_close"])
+            fi = t.fast_info
+            return float(fi["last_price"]), float(fi["previous_close"]), None
         except Exception as e:
-            raise QuoteError(f"{name}: no quote ({e})")
-    level, prev = _cached((sym.lower(),), fetch)
-    return {"level": level, "prev_close": prev, "change": level - prev,
-            "as_of": datetime.now(ET).isoformat(timespec="seconds")}
+            err = e
+        # Yahoo sometimes has no intraday feed for an index (^VXN some days): fast_info then has no
+        # previous close. Fall back to the last two daily closes and mark the quote stale.
+        try:
+            h = t.history(period="10d", interval="1d")
+            rows = [(d, float(c)) for d, c in zip(h.index, h["Close"]) if c == c and c > 0]
+        except Exception:
+            rows = []
+        if len(rows) < 2:
+            raise QuoteError(f"{name}: no quote ({err})")
+        return rows[-1][1], rows[-2][1], rows[-1][0].strftime("%Y-%m-%d")
+    level, prev, stale = _cached((sym.lower(),), fetch)
+    out = {"level": level, "prev_close": prev, "change": level - prev,
+           "as_of": stale or datetime.now(ET).isoformat(timespec="seconds")}
+    if stale:
+        out["stale"] = True   # last close only: Yahoo has no live quote right now
+    return out
 
 
 def _vol_history(sym, name):
