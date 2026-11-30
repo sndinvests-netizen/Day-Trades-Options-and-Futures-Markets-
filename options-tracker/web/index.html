@@ -374,6 +374,8 @@ input[type=range].glow:focus-visible { outline: 3px solid rgba(111,174,233,.5); 
 .vix-badge, .vx-drawer .lp-dh { position: relative; isolation: isolate; }
 .vix-smoke { position: absolute; left: -12%; right: -12%; bottom: 20%; height: 0; pointer-events: none; z-index: -1; display: none; }
 .vix-smoking .vix-smoke { display: block; }
+/* Phones: decorations (VXN smoke) must never widen the page; clip sideways overflow (owner 2026-11-30). clip, not hidden, so sticky headers keep working. */
+html, body { overflow-x: clip; max-width: 100%; }
 .vix-smoke i { position: absolute; bottom: 0; left: var(--x); width: var(--s); height: var(--s); margin-left: calc(var(--s) / -2);
   border-radius: 50%; opacity: 0; filter: blur(6px);
   background: radial-gradient(circle at 40% 40%, rgba(170,170,170,.95), rgba(125,125,125,.7) 45%, rgba(100,100,100,0) 72%);
@@ -891,6 +893,12 @@ table.sea td.part { font-style: italic; }
 @media (max-width: 640px) {
   header > .tabs { flex-wrap: wrap; width: 100%; box-sizing: border-box; }
   header > .tabs button { flex: 1 1 auto; white-space: nowrap; padding: 8px 10px; min-height: 40px; }
+  /* 2026-11-30 (owner: "doesn't fit in frame" on the phone) */
+  .tabs.mini { flex-wrap: wrap; }                       /* Chart Analyzer timeframes wrap instead of running off */
+  .sea-bars { grid-template-columns: repeat(6, 1fr); row-gap: 10px; }   /* Seasonality: 2 rows of 6 months */
+  .fund-kv { table-layout: fixed; }
+  .fund-kv td { overflow-wrap: anywhere; }
+  .fund-kv td:last-child { text-align: right; padding-left: 8px; }
   /* the chosen tab comes first; the side panels (red folder, fear & greed, news) follow below it */
   .wrap.with-news .layout, .wrap.with-left .layout, .wrap.with-left.with-news .layout { grid-template-areas: "main" "econ" "news" !important; }
   /* the "Show ..." buttons for hidden side panels sit in a row at the bottom instead of over the text */
