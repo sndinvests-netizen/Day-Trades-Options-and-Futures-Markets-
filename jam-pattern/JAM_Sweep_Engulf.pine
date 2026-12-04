@@ -1,0 +1,117 @@
+//@version=5
+// JAM pattern (owner request 2026-12-03, rules from the owner's screenshot and notes).
+// Bearish JAM: the JAM candle first goes UP, then comes down and its BODY closes below the previous candle's LOW.
+//   Two ways the up-move counts:
+//     1. Sweep: it trades above the previous candle's high.
+//     2. Half wick: it reaches at least the middle of the previous candle's upper wick (but not past the high).
+//   Not valid: only the JAM candle's wick breaks the previous low. The close has to be below it.
+// Bullish JAM: the mirror. Goes DOWN past the previous low (or to the middle of its lower wick), then the body
+//   closes above the previous candle's HIGH.
+// Confluence: two JAMs in the same direction close together (e.g. price stepping up through two bullish JAMs)
+//   are marked "2× JAM".
+// Lines: orange at the level taken on the way up/down and at the previous low/high the body broke.
+// Alerts fire on the bar close. Technical tool only, not advice.
+indicator("JAM: sweep & engulf", shorttitle = "JAM", overlay = true, max_lines_count = 500, max_labels_count = 500)
+
+// ── inputs ────────────────────────────────────────────────────────────────
+gP = "1 · Pattern"
+showBear   = input.bool(true, "Bearish JAM", group = gP)
+showBull   = input.bool(true, "Bullish JAM", group = gP)
+useSweep   = input.bool(true, "Form 1: passes the previous high/low", group = gP)
+useHalf    = input.bool(true, "Form 2: reaches the middle of the previous wick", group = gP)
+needColor  = input.bool(false, "Previous candle must be the opposite color", group = gP)
+
+gC = "2 · Confluence"
+showConf   = input.bool(true, "Mark 2× JAM (same direction)", group = gC)
+confBars   = input.int(10, "Within this many bars", minval = 1, maxval = 100, group = gC)
+
+gF = "3 · Filters (off = every match)"
+swingOnly  = input.bool(false, "Level taken must be a recent swing high/low", group = gF)
+swingLook  = input.int(10, "Swing look-back (bars)", minval = 2, maxval = 100, group = gF)
+minBodyAtr = input.float(0.0, "Min JAM body (× ATR 14), 0 = off", step = 0.1, minval = 0, group = gF)
+volFilter  = input.bool(false, "JAM volume above 20-bar average", group = gF)
+
+gD = "4 · Drawing"
+lineLen    = input.int(6, "Line length (bars to the right)", minval = 1, maxval = 50, group = gD)
+cLine      = input.color(color.orange, "Lines", group = gD)
+cBear      = input.color(#f23645, "Bearish label", group = gD)
+cBull      = input.color(#089981, "Bullish label", group = gD)
+cConf      = input.color(#ffb300, "2× JAM label", group = gD)
+showLbl    = input.bool(true, "Labels", group = gD)
+maxKeep    = input.int(60, "Keep the last N patterns", minval = 1, maxval = 160, group = gD)
+
+// ── detection (bar 0 = JAM candle, bar 1 = previous candle) ──────────────
+atr     = ta.atr(14)
+body    = math.abs(close - open)
+bodyOk  = minBodyAtr == 0 or body >= minBodyAtr * atr
+volAvg  = ta.sma(volume, 20)
+volOk   = not volFilter or volume > volAvg
+
+hiPrev = ta.highest(high, swingLook)
+loPrev = ta.lowest(low, swingLook)
+prevHighIsSwing = high[1] >= hiPrev[2]
+prevLowIsSwing  = low[1]  <= loPrev[2]
+
+pTop = math.max(open[1], close[1])
+pBot = math.min(open[1], close[1])
+upMid = pTop + (high[1] - pTop) / 2   // middle of the previous upper wick
+dnMid = pBot - (pBot - low[1]) / 2    // middle of the previous lower wick
+
+// Bearish: up first (form 1 or 2), then the body closes below the previous low
+bearSweep = high > high[1]
+bearHalf  = not bearSweep and high >= upMid and high[1] > pTop
+bearUp    = (useSweep and bearSweep) or (useHalf and bearHalf)
+bearJam = showBear and close < open and bearUp and close < low[1]
+     and (not needColor or close[1] > open[1]) and (not swingOnly or prevHighIsSwing) and bodyOk and volOk
+
+// Bullish: down first (form 1 or 2), then the body closes above the previous high
+bullSweep = low < low[1]
+bullHalf  = not bullSweep and low <= dnMid and low[1] < pBot
+bullDn    = (useSweep and bullSweep) or (useHalf and bullHalf)
+bullJam = showBull and close > open and bullDn and close > high[1]
+     and (not needColor or close[1] < open[1]) and (not swingOnly or prevLowIsSwing) and bodyOk and volOk
+
+// Confluence: another JAM in the same direction within confBars
+lastBear = ta.valuewhen(bearJam, bar_index, 1)
+lastBull = ta.valuewhen(bullJam, bar_index, 1)
+bearConf = showConf and bearJam and not na(lastBear) and bar_index - lastBear <= confBars
+bullConf = showConf and bullJam and not na(lastBull) and bar_index - lastBull <= confBars
+
+// ── drawing ───────────────────────────────────────────────────────────────
+var array<line>  lns  = array.new<line>()
+var array<label> lbls = array.new<label>()
+
+f_keep() =>
+    while array.size(lns) > maxKeep * 2
+        line.delete(array.shift(lns))
+    while array.size(lbls) > maxKeep
+        label.delete(array.shift(lbls))
+
+if bearJam and barstate.isconfirmed
+    taken = bearSweep ? high[1] : upMid
+    array.push(lns, line.new(bar_index - 1, taken, bar_index + lineLen, taken, color = cLine, width = 2))
+    array.push(lns, line.new(bar_index - 1, low[1], bar_index + lineLen, low[1], color = cLine, width = 2))
+    if showLbl
+        txt = (bearConf ? "2× JAM ▼" : "JAM ▼") + (bearSweep ? "" : " ½")
+        array.push(lbls, label.new(bar_index, high, txt, style = label.style_label_down, color = bearConf ? cConf : cBear,
+             textcolor = color.white, size = size.small,
+             tooltip = (bearSweep ? "Passed the previous high " : "Reached the middle of the previous wick ") + str.tostring(taken, format.mintick)
+                 + ", body closed below the previous low " + str.tostring(low[1], format.mintick)))
+    f_keep()
+
+if bullJam and barstate.isconfirmed
+    taken = bullSweep ? low[1] : dnMid
+    array.push(lns, line.new(bar_index - 1, taken, bar_index + lineLen, taken, color = cLine, width = 2))
+    array.push(lns, line.new(bar_index - 1, high[1], bar_index + lineLen, high[1], color = cLine, width = 2))
+    if showLbl
+        txt = (bullConf ? "2× JAM ▲" : "JAM ▲") + (bullSweep ? "" : " ½")
+        array.push(lbls, label.new(bar_index, low, txt, style = label.style_label_up, color = bullConf ? cConf : cBull,
+             textcolor = color.white, size = size.small,
+             tooltip = (bullSweep ? "Passed the previous low " : "Reached the middle of the previous wick ") + str.tostring(taken, format.mintick)
+                 + ", body closed above the previous high " + str.tostring(high[1], format.mintick)))
+    f_keep()
+
+// ── alerts ────────────────────────────────────────────────────────────────
+alertcondition(bearJam, "Bearish JAM", "Bearish JAM on {{ticker}} {{interval}}: went up, then the body closed below the previous low")
+alertcondition(bullJam, "Bullish JAM", "Bullish JAM on {{ticker}} {{interval}}: went down, then the body closed above the previous high")
+alertcondition(bearConf or bullConf, "2× JAM", "2× JAM on {{ticker}} {{interval}}: second JAM in the same direction")
