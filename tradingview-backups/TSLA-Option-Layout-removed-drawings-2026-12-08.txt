@@ -1,0 +1,14 @@
+TSLA 1D, "Option Layout" (chart 8Ie4duiG): old drawings removed 2026-12-08.
+Points are [unix time (s), price]. To restore one, redraw it with
+TradingViewApi.activeChart().createMultipointShape(points, {shape: name, ...}).
+
+{"id":"vju9gC","name":"rectangle","points":[[1791417600,375.69],[1791504000,374.37]],"text":"","color":"rgba(255, 255, 255, 1)","bg":"rgba(0, 188, 212, 0.2)","w":2}
+{"id":"t0M7Ta","name":"rectangle","points":[[1791417600,372.36],[1791849600,374.16]],"text":"1hr FVG","color":"rgba(255, 255, 255, 1)","bg":"rgba(0, 188, 212, 0.2)","w":2}
+{"id":"zRKVuC","name":"trend_line","points":[[1785196800,296.25],[1791244800,382.16]],"text":"","color":"rgba(15, 15, 15, 1)","w":1}
+{"id":"XmwPnb","name":"trend_line","points":[[1793059200,395.02],[1793145600,395.07]],"text":"","color":"rgba(15, 15, 15, 1)","w":1}
+{"id":"jhk4Ao","name":"brush","points":[[1794441600,396.37]],"text":"","color":"rgba(242, 54, 69, 1)","w":2}  (freehand stroke; only the anchor point was saved)
+{"id":"6gZilo","name":"horizontal_ray","points":[[1733702400,492.18]],"text":"","color":"rgba(15, 15, 15, 0.8728)","w":1}
+{"id":"5OmQrH","name":"horizontal_ray","points":[[1724630400,216.28]],"text":"","color":"rgba(15, 15, 15, 0.8728)","w":1}
+{"id":"zrfHJQ","name":"trend_line","points":[["2026-04-06",339.7],["2026-07-13",341.0]],"text":""}
+{"id":"leaVr8","name":"trend_line","points":[["2026-11-23",394.4],["2026-11-27",382.5]],"text":""}
+{"id":"Fy75OZ","name":"trend_line","points":[["2026-11-20",384.5],["2026-11-25",372.6]],"text":""}

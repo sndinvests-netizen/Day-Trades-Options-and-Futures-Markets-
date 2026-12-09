@@ -1,0 +1,23 @@
+TradingView layout "MNQ NWOG" (chart j26m3sZm), MNQ1! 15m: drawings removed 2026-12-06 (owner text: "Clean up the MES and MNQ chart" / "In trading view" / "Mark prior day highs and lows and prior week highs and lows")
+rectangle: NWOG 7/12  29,956.75–30,069.00
+rectangle: NWOG 7/19  28,747.50–28,768.75
+rectangle: NWOG 7/26  28,306.75–28,501.50
+rectangle: NWOG 8/9  29,841.00–29,851.50
+rectangle: NWOG 8/16  30,154.75–30,168.50
+rectangle: NWOG 8/23  29,370.00–29,392.25
+rectangle: NWOG 8/30  29,509.50–29,535.00
+rectangle: NWOG 9/6  29,524.75–29,534.50
+rectangle: NWOG 9/13  29,070.25–29,392.75
+rectangle: NWOG 9/20  29,938.25–29,960.25
+rectangle: NWOG 9/27  30,871.50–30,922.50
+rectangle: NWOG 10/4  31,049.00–31,060.75
+rectangle: NWOG 10/11  31,123.25–31,144.50
+rectangle: NWOG 10/18  29,229.75–29,389.75
+rectangle: NWOG 10/25  29,177.00–29,268.50
+rectangle: NWOG 11/1  28,545.75–28,587.00
+rectangle: NWOG 11/8  26,879.25–27,107.25
+rectangle: NWOG 11/15  27,927.50–28,059.50
+rectangle: NWOG 11/22  25,288.25–25,560.50
+horizontal_line: Call wall 26773.00 · QQQ 650 (GEX)
+horizontal_line: Put wall 26155.25 · QQQ 635 (GEX)
+horizontal_line: Zero-gamma 26762.00 · QQQ 649.729 (GEX)
