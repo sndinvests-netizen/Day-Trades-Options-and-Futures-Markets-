@@ -1,0 +1,53 @@
+TradingView layout "Option Layout" (chart 8Ie4duiG): stale drawings removed from QQQ and SPY 2026-12-09 (owner: "clean up the qqq and spy charts").
+Kept: ATH lines, long-term trend lines, horizontal rays without a dated label, multi-month zones and zones that still run into the future, and today's PM High/Low.
+Removed: dated intraday levels (Fri/NY/4H highs, old PDH/PDL/PWH/PWL), old GEX walls, the 11/6 bear targets, 11/20 CSID rays, short FVG boxes and brush scribbles.
+Format: symbol | id | shape | date@price [→ date@price] | label. Brush strokes keep only their first point.
+
+QQQ|MmKxRo|rectangle|2026-10-29@706.95→2026-11-09@712.45|1 HR FVG (cyan box)
+QQQ|SjfkE5|brush|2026-11-05@651.83 (+53 pts)|
+QQQ|MHSR0T|horizontal_line|2026-11-06@615.55|Bear T1 615.55 (127% ext)
+QQQ|1BEs2M|horizontal_line|2026-11-06@606.44|Bear T2 606.44 (21-touch)
+QQQ|lo4w5Q|rectangle|2026-11-10@669.12→2026-11-10@669.58|
+QQQ|9C2NEm|rectangle|2026-11-12@688.22→2026-11-12@689.66|5 min fvg
+QQQ|Ip3vXK|trend_line|2026-11-12@694.45→2026-11-12@691.17|
+QQQ|3cIFbO|rectangle|2026-11-12@688.15→2026-11-16@684.27|
+QQQ|jIVJzT|rectangle|2026-11-13@677.85→2026-11-13@675.11|
+QQQ|l2cJjy|trend_line|2026-11-12@693.13→2026-11-13@693.13|Fri H 693.13
+QQQ|Aqqp9E|trend_line|2026-11-12@688.75→2026-11-13@688.75|NY H 688.75
+QQQ|qly9iE|trend_line|2026-11-12@694.53→2026-11-13@694.53|4H H 694.53
+QQQ|B1vyCv|rectangle|2026-11-05@664.28→2026-12-07@662.6|
+QQQ|dXqfzy|horizontal_line|2026-11-16@660|Put Wall QQQ 660.00 strike
+QQQ|rbkf1L|rectangle|2026-11-17@658.18→2026-11-17@653.27|
+QQQ|2NXCXA|brush|2026-11-27@649.42|
+QQQ|X59gp7|brush|2026-12-03@645.33|
+QQQ|87YM3K|brush|2026-12-04@645.65|
+QQQ|HZ7rX2|brush|2026-10-12@644.53|
+QQQ|WKe9jj|horizontal_line|2026-11-20@643.28|Fri high 643.28 (11/20)
+QQQ|i7AeOp|horizontal_line|2026-11-20@606.23|Fri low 606.23 (11/20)
+QQQ|aXNBKU|horizontal_ray|2026-11-20@616.5|Bullish CSID 616.50 (15m) - closed above after hours 5:30 PM; needs RTH confirm
+QQQ|0VCAoH|brush|2026-11-20@610.24 (+40 pts)|
+QQQ|t0vhp4|brush|2026-11-24@608.98|
+QQQ|5q6HqS|rectangle|2026-11-19@645.51→2026-11-19@641|
+QQQ|FHYHlX|rectangle|2026-11-24@635.03→2026-11-30@628.01|
+QQQ|har5mJ|trend_line|2026-10-20@692.88→2026-10-05@714.72|
+QQQ|nimJxs|trend_line|2026-11-30@671→2026-12-02@671|PDH 671.00
+QQQ|RRZpAL|trend_line|2026-11-30@659.25→2026-12-02@659.25|PDL 659.25
+QQQ|iVfPwf|trend_line|2026-11-20@657.5→2026-12-02@657.5|PWH 657.50
+QQQ|cos9Gg|trend_line|2026-11-20@609→2026-12-02@609|PWL 607.74
+QQQ|dbvUR9|horizontal_line|2026-12-07@645|Put wall 645.00 (GEX)
+SPY|bl7GCv|horizontal_line|2026-10-09@779|Call wall 779 · $4.8B print
+SPY|EWghtH|horizontal_line|2026-10-09@783|Call wall 783 · $683M print
+SPY|2j4eFt|rectangle|2026-11-06@739.46→2026-11-09@737.63|
+SPY|V0b6Vh|rectangle|2026-11-12@758.64→2026-11-12@758.07|
+SPY|o5p8eq|trend_line|2026-11-12@763.07→2026-11-12@760.91|
+SPY|fpWLmN|rectangle|2026-11-12@760.05→2026-11-16@756.5|
+SPY|MXpnrf|trend_line|2026-11-12@762.68→2026-11-13@762.68|Fri H 762.68
+SPY|gPBCkg|trend_line|2026-11-12@760.12→2026-11-13@760.12|NY H 760.12
+SPY|ILzf1W|trend_line|2026-11-12@763.03→2026-11-13@763.03|PWH 763.03
+SPY|Bkii6i|trend_line|2026-11-04@769.23→2026-11-13@769.23|4H H 769.23
+SPY|8dT1rm|trend_line|2026-10-28@775.65→2026-11-13@775.65|4H H 775.65
+SPY|k7DxGG|horizontal_line|2026-11-20@686.75|Fri low 686.75 (11/20)
+SPY|33iEyx|horizontal_ray|2026-11-20@696.25|Bullish CSID 696.25 (15m) - closed above after hours 6 PM; needs RTH confirm
+SPY|pfKbc5|horizontal_line|2026-11-25@730|Call wall 730.00 (GEX)
+SPY|U0Zb6z|horizontal_line|2026-11-25@729.24|Zero-gamma 729.24 (GEX)
+SPY|L0JGwp|horizontal_line|2026-12-07@730|Put wall 730.00 (GEX)
