@@ -1,0 +1,10 @@
+TradingView layout "MNQ NWOG" (chart j26m3sZm): stale prior-day lines removed 2026-12-09 (owner: "clean up the mnq and mes charts on tradingview").
+They were the Fri 12/4 session levels. Replaced with the Mon 12/8 session PDH/PDL. PWH/PWL (week of 11/30) are still current and were kept.
+Points are [unix time (s), price]. Restore with TradingViewApi.activeChart().createShape({time, price}, {shape:'horizontal_line', text, overrides:{linecolor, linewidth:2, showLabel:true}}).
+
+MNQ1!
+{"id":"fDmCdr","name":"horizontal_line","points":[[1796378400,27736.75]],"text":"PDH 27736.75","color":"#e53935","w":2}
+{"id":"tiKmcv","name":"horizontal_line","points":[[1796378400,26818]],"text":"PDL 26818.00","color":"#43a047","w":2}
+MES1!
+{"id":"ge1sje","name":"horizontal_line","points":[[1796378400,7420.5]],"text":"PDH 7420.50"}
+{"id":"SZ9EyW","name":"horizontal_line","points":[[1796378400,7278.25]],"text":"PDL 7278.25 (= PWL)"}
