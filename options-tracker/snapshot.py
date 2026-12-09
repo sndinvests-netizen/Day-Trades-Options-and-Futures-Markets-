@@ -3,7 +3,7 @@ the week and the month, for the Snapshot tab (owner request 2026-12-09).
 
 Sources (no API key):
 - Yahoo (yfinance): ^GSPC, ^NDX, ^DJI, ^RUT daily bars (about 15 minutes delayed in session) and ^TNX
-  (10-year yield, in percent).
+  (10-year yield, in percent) and DX-Y.NYB (ICE US Dollar Index).
 - 2-year yield: FRED DGS2 (Treasury constant maturity, daily, posted the next business day) for history, with
   Yahoo's 2YY=F (CME 2-Year Yield futures) as today's live reading when it is newer than FRED's last day.
 
@@ -108,7 +108,7 @@ def _fred_2y():
 
 
 def _build():
-    data = _yahoo([s for s, n in INDICES] + ["^TNX", "2YY=F"])
+    data = _yahoo([s for s, n in INDICES] + ["^TNX", "2YY=F", "DX-Y.NYB"])
     rows = [_row(s, n, data[s]) for s, n in INDICES]
     ten = _row("^TNX", "10-year Treasury", data["^TNX"], yields=True)
     two_src = "FRED DGS2"
@@ -133,7 +133,8 @@ def _build():
         ts = [r["frames"][kind].get("trend") for r in rows]
         return {t: ts.count(t) for t in ("Up", "Down", "Mixed")}
 
-    return {"indices": rows, "yields": [two_row, ten], "spread": sp,
+    dxy = _row("DXY", "US Dollar Index (DXY)", data["DX-Y.NYB"])
+    return {"indices": rows, "yields": [two_row, ten], "spread": sp, "dollar": dxy,
             "tally": {k: tally(k) for k in ("day", "week", "month")},
             "fetched": time.strftime("%Y-%m-%d %H:%M")}
 

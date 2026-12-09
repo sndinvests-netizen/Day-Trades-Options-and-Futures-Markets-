@@ -1600,7 +1600,7 @@ table.sea td.part { font-style: italic; }
     <div class="panel">
       <div class="lp-top">
         <h2>Market snapshot</h2>
-        <span class="lp-meta" id="snMeta">Where the major indices and Treasury yields are trending.</span>
+        <span class="lp-meta" id="snMeta">Where the major indices, Treasury yields and the dollar are trending.</span>
         <span class="grow"></span>
         <button class="ghost small" type="button" id="snRefresh">Refresh</button>
       </div>
@@ -1610,7 +1610,7 @@ table.sea td.part { font-style: italic; }
     <div class="panel">
       <div class="scroll"><table class="sn" id="snTable"></table></div>
     </div>
-    <p class="note" style="margin-top:12px"><b>Change</b> is today against yesterday's close, this week so far against last Friday's close, and this month so far against last month's close (yields in basis points). <b>Trend</b> uses that timeframe's own bars: <span class="snc sn-Up">Up</span> when the close is above its 10-bar EMA and the 10 is above the 20, <span class="snc sn-Down">Down</span> when both are reversed, otherwise <span class="snc sn-Mixed">Mixed</span>. The line is the last 3 months of daily closes. Indices and the 10-year (^TNX) from Yahoo, about 15 minutes delayed; the 2-year from FRED (DGS2, posted the next business day) with CME 2-Year Yield futures for today. Refreshed at most every 5 minutes. Not advice.</p>
+    <p class="note" style="margin-top:12px"><b>Change</b> is today against yesterday's close, this week so far against last Friday's close, and this month so far against last month's close (yields in basis points). <b>Trend</b> uses that timeframe's own bars: <span class="snc sn-Up">Up</span> when the close is above its 10-bar EMA and the 10 is above the 20, <span class="snc sn-Down">Down</span> when both are reversed, otherwise <span class="snc sn-Mixed">Mixed</span>. The line is the last 3 months of daily closes. Indices, the 10-year (^TNX) and the US Dollar Index (DXY) from Yahoo, about 15 minutes delayed; the 2-year from FRED (DGS2, posted the next business day) with CME 2-Year Yield futures for today. Refreshed at most every 5 minutes. Not advice.</p>
   </section>
   <section id="view-nowf" class="hidden">
     <div class="panel">
@@ -2915,7 +2915,8 @@ function snRender() {
   const head = `<thead><tr><th class="nm">Market</th><th>Last</th>${SN_TF.map(([, l]) => `<th>${l}</th>`).join("")}<th>3 months</th></tr></thead>`;
   const grp = t => `<tr class="sn-grp"><td colspan="6">${t}</td></tr>`;
   $("#snTable").innerHTML = head + "<tbody>" + grp("Major indices") + d.indices.map(snRow).join("") +
-    grp("Treasury yields") + d.yields.map(snRow).join("") + (d.spread ? snRow(d.spread) : "") + "</tbody>";
+    grp("Treasury yields") + d.yields.map(snRow).join("") + (d.spread ? snRow(d.spread) : "") +
+    (d.dollar ? grp("US dollar") + snRow(d.dollar) : "") + "</tbody>";
 }
 $("#snRefresh").onclick = () => loadSn(true);
 
