@@ -37,6 +37,7 @@ import fundamentals
 from econ_calendar import usd_events
 from fear_greed import fear_greed
 from nowflation import nowflation
+from snapshot import snapshot
 from breadth import breadth
 from fees import order_fees
 from options_data import GEX_DAYS, GEX_MAX_EXPS, QuoteError, chain, gex, news, quote, vix, vix_history, vxn, vxn_history
@@ -304,6 +305,8 @@ class Handler(BaseHTTPRequestHandler):
             self.guard(fear_greed)
         elif url.path == "/api/nowflation":
             self.guard(nowflation)
+        elif url.path == "/api/snapshot":
+            self.guard(lambda: snapshot(force=q.get("force") == "1"))
         elif url.path == "/api/breadth":
             self.guard(breadth)
         elif url.path == "/api/seasonality":

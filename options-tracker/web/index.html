@@ -275,6 +275,17 @@ tr.spotrow td, #chain tbody tr.spotrow:hover td { background: none !important; b
 tr.spotrow td.strike { color: var(--spot); font-size: 12px; padding: 1px 6px; }
 .flag { color: var(--flag); font-weight: 700; }
 .up { color: var(--up); } .down { color: var(--down); }
+/* ---- Snapshot tab ---- */
+.sn-tally .v .snc { font-size: 13px; vertical-align: middle; margin-left: 6px; }
+.snc.sn-Up { background: rgba(63,197,151,.16); color: var(--up); } .snc.sn-Down { background: rgba(240,114,114,.16); color: var(--down); }
+.snc.sn-Mixed { background: var(--well); color: var(--muted); }
+.snc { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }
+table.sn td, table.sn th { padding: 8px 10px; }
+table.sn td.nm, table.sn th.nm { text-align: left; }
+table.sn td.nm b { display: block; } table.sn td.nm small { color: var(--muted); font-size: 11.5px; }
+table.sn td .c { display: block; font-weight: 700; } table.sn tr.sn-grp td { text-align: left; background: var(--well); font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; padding: 5px 10px; }
+table.sn svg { width: 120px; height: 34px; display: block; margin-left: auto; }
+
 .left { text-align: left; }
 .est { color: var(--warn); font-size: 10px; font-weight: 600; margin-left: 3px; cursor: help; }
 .warn { background: var(--warn-bg); color: var(--warn); border-radius: 6px; padding: 1px 7px; font-size: 12px; }
@@ -918,6 +929,7 @@ table.sea td.part { font-style: italic; }
       <h1><span class="co">Sound Investment Solutions</span><span class="app">Option Tracker</span></h1>
     </div>
     <div class="tabs">
+      <button id="tab-snap">Snapshot</button>
       <button id="tab-chain" class="on">Chain</button>
       <button id="tab-builder">Builder</button>
       <button id="tab-trades">My Trades</button>
@@ -1583,6 +1595,22 @@ table.sea td.part { font-style: italic; }
     <div id="etfErr" class="err hidden"></div>
     <div class="etf-cols" id="etfCols"></div>
     <p class="note" style="margin-top:12px">Fund data from Yahoo; holdings and sector weights are as last reported by the fund and can be weeks old. Returns are price returns with dividends added back.</p>
+  </section>
+  <section id="view-snap" class="hidden">
+    <div class="panel">
+      <div class="lp-top">
+        <h2>Market snapshot</h2>
+        <span class="lp-meta" id="snMeta">Where the major indices and Treasury yields are trending.</span>
+        <span class="grow"></span>
+        <button class="ghost small" type="button" id="snRefresh">Refresh</button>
+      </div>
+      <div class="tiles sn-tally" id="snTally" style="margin:12px 0 0"></div>
+    </div>
+    <div id="snErr" class="err hidden"></div>
+    <div class="panel">
+      <div class="scroll"><table class="sn" id="snTable"></table></div>
+    </div>
+    <p class="note" style="margin-top:12px"><b>Change</b> is today against yesterday's close, this week so far against last Friday's close, and this month so far against last month's close (yields in basis points). <b>Trend</b> uses that timeframe's own bars: <span class="snc sn-Up">Up</span> when the close is above its 10-bar EMA and the 10 is above the 20, <span class="snc sn-Down">Down</span> when both are reversed, otherwise <span class="snc sn-Mixed">Mixed</span>. The line is the last 3 months of daily closes. Indices and the 10-year (^TNX) from Yahoo, about 15 minutes delayed; the 2-year from FRED (DGS2, posted the next business day) with CME 2-Year Yield futures for today. Refreshed at most every 5 minutes. Not advice.</p>
   </section>
   <section id="view-nowf" class="hidden">
     <div class="panel">
@@ -2816,7 +2844,7 @@ $("#vxnDraw").onclick = async () => {
 setInterval(loadVxn, VIX_EVERY);
 
 /* ================= tabs ================= */
-const TABS = ["chain", "builder", "trades", "screener", "leaps", "puts", "smart", "season", "analyze", "fund", "etf", "nowf"];
+const TABS = ["snap", "chain", "builder", "trades", "screener", "leaps", "puts", "smart", "season", "analyze", "fund", "etf", "nowf"];
 function showTab(name) {
   for (const t of TABS) {
     $("#tab-" + t).classList.toggle("on", t === name);
@@ -2834,9 +2862,62 @@ function showTab(name) {
   if (name === "etf") etfOpen();
   if (name === "fund") fundOpen();
   if (name === "nowf") nfOpen();
+  if (name === "snap") snOpen();
 }
 for (const t of TABS) $("#tab-" + t).onclick = () => showTab(t);
 const tabOn = name => !$("#view-" + name).classList.contains("hidden");
+
+/* ================= Snapshot (index and yield trends) ================= */
+let snData = null, snAt = 0;
+const SN_TF = [["day", "Day"], ["week", "Week"], ["month", "Month"]];
+function snOpen() { if (!snData || Date.now() - snAt > 5 * 60e3) loadSn(); }
+async function loadSn(force) {
+  $("#snMeta").textContent = "Loading…";
+  try {
+    snData = await api("/api/snapshot" + (force ? "?force=1" : "")); snAt = Date.now();
+    $("#snErr").classList.add("hidden");
+    $("#snMeta").textContent = `As of ${snData.indices[0].date} · fetched ${snData.fetched}`;
+    snRender();
+  } catch (err) {
+    $("#snMeta").textContent = "";
+    $("#snErr").textContent = err.message; $("#snErr").classList.remove("hidden");
+  }
+}
+const snChip = t => t ? `<span class="snc sn-${t}">${t}</span>` : "–";
+function snSpark(vals, yieldRow) {
+  if (!vals || vals.length < 2) return "";
+  const W = 120, H = 34, lo = Math.min(...vals), hi = Math.max(...vals), rng = hi - lo || 1;
+  const pts = vals.map((v, i) => `${(i / (vals.length - 1) * (W - 2) + 1).toFixed(1)},${(H - 2 - (v - lo) / rng * (H - 4)).toFixed(1)}`).join(" ");
+  const up = vals.at(-1) >= vals[0];
+  const col = yieldRow ? "var(--nf-rt)" : up ? "var(--up)" : "var(--down)";
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="${col}" stroke-width="1.6" points="${pts}"/></svg>`;
+}
+function snCell(f, yieldRow) {
+  if (!f || f.chg == null) return "<td>–</td>";
+  const v = f.chg, cls = yieldRow ? "" : v > 0 ? "up" : v < 0 ? "down" : "";
+  const txt = yieldRow ? `${v > 0 ? "+" : ""}${v.toFixed(1)} bp` : `${v > 0 ? "+" : ""}${v.toFixed(2)}%`;
+  const tip = f.ema10 != null ? ` title="10 EMA ${f.ema10} · 20 EMA ${f.ema20} · vs close ${f.since}"` : "";
+  return `<td${tip}><span class="c ${cls}">${txt}</span>${snChip(f.trend)}</td>`;
+}
+function snRow(r) {
+  const last = r.yield ? (r.sym === "2s10s" ? `${(r.last * 100).toFixed(0)} bp` : r.last.toFixed(3) + "%") : r.last.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const sub = r.sym === "2s10s" ? (r.last < 0 ? "Inverted (2Y above 10Y)" : "Positive (10Y above 2Y)") : r.yield ? (r.source || "") : `52-wk ${r.lo52.toLocaleString("en-US", { maximumFractionDigits: 0 })} – ${r.hi52.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
+  return `<tr><td class="nm"><b>${r.name}</b><small>${sub}</small></td><td>${last}</td>${SN_TF.map(([k]) => snCell(r.frames[k], r.yield)).join("")}<td>${snSpark(r.spark, r.yield)}</td></tr>`;
+}
+function snRender() {
+  const d = snData;
+  $("#snTally").innerHTML = SN_TF.map(([k, lab]) => {
+    const t = d.tally[k], n = d.indices.length;
+    const lead = t.Up > n / 2 ? "Up" : t.Down > n / 2 ? "Down" : "Mixed";
+    const avg = d.indices.reduce((a, r) => a + (r.frames[k].chg || 0), 0) / n;
+    return `<div class="tile"><div class="k">Indices, ${lab.toLowerCase()}</div><div class="v"><span class="${avg > 0 ? "up" : avg < 0 ? "down" : ""}">${avg > 0 ? "+" : ""}${avg.toFixed(2)}%</span>${snChip(lead)}</div><div class="s">${t.Up} up · ${t.Down} down · ${t.Mixed} mixed (average change)</div></div>`;
+  }).join("");
+  const head = `<thead><tr><th class="nm">Market</th><th>Last</th>${SN_TF.map(([, l]) => `<th>${l}</th>`).join("")}<th>3 months</th></tr></thead>`;
+  const grp = t => `<tr class="sn-grp"><td colspan="6">${t}</td></tr>`;
+  $("#snTable").innerHTML = head + "<tbody>" + grp("Major indices") + d.indices.map(snRow).join("") +
+    grp("Treasury yields") + d.yields.map(snRow).join("") + (d.spread ? snRow(d.spread) : "") + "</tbody>";
+}
+$("#snRefresh").onclick = () => loadSn(true);
 
 /* ================= Nowflation (daily inflation) ================= */
 let nfData = null, nfAt = 0;
