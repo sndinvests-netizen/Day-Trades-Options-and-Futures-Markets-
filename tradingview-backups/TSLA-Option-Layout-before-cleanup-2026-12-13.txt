@@ -1,0 +1,24 @@
+TradingView layout "Option Layout" (chart 8Ie4duiG), BATS:TSLA: full drawing set before the 2026-12-13 cleanup (owner: "clean up the tesla chart").
+Read on the 60m interval (extended session), so intraday points are snapped to 60m bars. 16 drawings, none locked.
+Format: action | id | shape | date@price [-> date@price] (UTC) | epoch points | label | line color | fill | width | extendLeft,extendRight
+To restore one: TradingViewApi.activeChart().createMultipointShape(points, {shape: <shape>, text: <label>, overrides: {...}}).
+
+KEEP   |z3g2YE|horizontal_ray|2026-10-05 15:00@375.1538|[[1791212400,375.1538]]||rgba(15, 15, 15, 0.8728)||1|
+KEEP   |9iBi7j|horizontal_ray|2026-10-08 23:00@388.8393|[[1791500400,388.8393]]||rgba(15, 15, 15, 0.8728)||1|
+KEEP   |m5EV2e|horizontal_ray|2026-07-29 14:00@297.7701|[[1785333600,297.7701]]||rgba(15, 15, 15, 0.8728)||1|
+KEEP   |S8Zc4L|horizontal_ray|2026-05-28 14:00@444.4557|[[1779976800,444.4557]]||rgba(15, 15, 15, 0.8728)||1|
+KEEP   |z6Ofmh|horizontal_ray|2026-05-14 14:00@452.9029|[[1778767200,452.9029]]||rgba(15, 15, 15, 0.8728)||1|
+KEEP   |EeQQX5|horizontal_ray|2026-11-05 15:00@337.3698|[[1793890800,337.3698]]||rgba(15, 15, 15, 0.8728)||1|
+KEEP   |ThQ4y4|rectangle|2026-07-29 14:00@308.3612 -> 2026-08-20 14:00@297.4239|[[1785333600,308.3612],[1787234400,297.4239]]||#f23645|rgba(41, 98, 255, 0.22)|1|false,true
+KEEP?  |uJpoN8|rectangle|2026-11-13 09:00@395.9839 -> 2026-11-24 21:00@390.722|[[1794560400,395.9839],[1795554000,390.722]]| 4 HR FVG |#f23645|rgba(242,54,69,0.22)|1|false,false
+KEEP?  |HxcJoG|horizontal_line|2026-11-13 21:00@410|[[1794603600,410]]|TSLA 410.00 strike|#787b86||2|
+REMOVE |BBoEwB|rectangle|2026-10-19 14:00@410.5 -> 2026-10-26 14:00@409.5|[[1792418400,410.5],[1793023200,409.5]]|Call wall 410|#f23645|rgba(242,54,69,0.2)|1|false,true
+REMOVE |tTCk2S|rectangle|2026-10-19 14:00@400.5 -> 2026-10-26 14:00@399.5|[[1792418400,400.5],[1793023200,399.5]]|Call wall 400|#f23645|rgba(242,54,69,0.2)|1|false,true
+REMOVE |RYnkW7|horizontal_line|2026-11-19 14:00@380|[[1795096800,380]]|Put wall 380.00 (GEX)|#089981||2|
+REMOVE |Kwi5Um|trend_line|2026-11-13 13:00@404.4 -> 2026-11-14 00:00@404.4|[[1794574800,404.4],[1794614400,404.4]]|PWH 404.40|#E53935||1|false,true
+REMOVE |bmv0vq|trend_line|2026-11-09 09:00@356.69 -> 2026-11-14 00:00@356.69|[[1794214800,356.69],[1794614400,356.69]]|PWL 356.69|#1E88E5||1|false,true
+REMOVE |vJbbtg|trend_line|2026-12-10 13:00@353.99 -> 2026-12-10 14:00@353.99|[[1796907600,353.99],[1796911200,353.99]]|PM High 353.99|#E53935||1|false,true
+REMOVE |MMr3Ym|trend_line|2026-12-10 14:00@348.55 -> 2026-12-10 14:00@348.55|[[1796911200,348.55],[1796911200,348.55]]|PM Low 348.55|#43A047||1|false,true
+
+KEEP? = kept, unsure (FVG box from November; strike line whose expiry isn't recorded).
+REMOVE reasons: GEX call/put walls from Oct 19 and Nov 19 snapshots (expiries passed); PWH/PWL for the week of Nov 9-13; PM High/Low for Thu Dec 10 (before Fri Dec 11).
