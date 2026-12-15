@@ -71,13 +71,17 @@ def norm_pdf(x):
     return math.exp(-x * x / 2) / math.sqrt(2 * math.pi)
 
 
+def _finite_pos(x):
+    return isinstance(x, (int, float)) and math.isfinite(x) and x > 0
+
+
 def greeks(kind, spot, strike, t, iv, r=RISK_FREE_RATE):
     """Black-Scholes Greeks per share of one long contract.
 
     theta is per calendar day, vega per 1 point of IV. Returns None when Yahoo's IV
     is missing or junk (it reports ~0 for some deep in-the-money and weekend quotes).
     """
-    if not spot or not strike or not iv or iv < 0.01 or t <= 0:
+    if not all(map(_finite_pos, (spot, strike, t))) or not _finite_pos(iv) or iv < 0.01:
         return None
     st = iv * math.sqrt(t)
     d1 = (math.log(spot / strike) + (r + iv * iv / 2) * t) / st
@@ -95,7 +99,8 @@ def greeks(kind, spot, strike, t, iv, r=RISK_FREE_RATE):
 
 def bs_price(kind, spot, strike, t, iv, r=RISK_FREE_RATE):
     """Black-Scholes value per share of one contract."""
-    if t <= 0 or not iv or iv <= 0:
+    if not (_finite_pos(t) and _finite_pos(iv) and _finite_pos(spot) and _finite_pos(strike)):
+        # expired, no usable IV, or a zero/negative/NaN price: fall back to intrinsic value
         return max(0.0, spot - strike) if kind == "call" else max(0.0, strike - spot)
     st = iv * math.sqrt(t)
     d1 = (math.log(spot / strike) + (r + iv * iv / 2) * t) / st
