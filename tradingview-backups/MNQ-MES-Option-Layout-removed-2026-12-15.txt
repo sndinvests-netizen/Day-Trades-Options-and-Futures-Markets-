@@ -1,0 +1,31 @@
+TradingView layout "Option Layout" (chart 8Ie4duiG): stale levels removed from MNQ1! and MES1! on 2026-12-15 (owner: "clean up those charts").
+Both continuous symbols are on the March 2027 contracts (MNQH2027, MESH2027) since the December roll.
+Removed: Fri 12/11 London H/L and PDH/PDL, Mon 12/14 Midnight OR High/Low/Open, Mon 12/14 PM High/Low.
+Kept: the owner's own unlabeled rays, trend line and boxes, the 4 Hr FVG boxes, and this week's Sun OR high/low, Fri close and gap box.
+Replaced: GEX lines redrawn for 12/15 by gex_futures.py (the 6:10 AM launchd run didn't fire), and PDH/PDL for the Mon 12/14 session added.
+Format: id|shape|points [[unix s, price], ...]|label|line color|width
+Restore with TradingViewApi.activeChart().createMultipointShape(points as {time, price}, {shape, text, overrides:{linecolor, linewidth, showLabel:true}}).
+
+MNQ1!
+nPo18J|trend_line|[[1796990100,26199],[1797006600,26199]]|London H 26199.00 (Fri 12/11)|#8E24AA|1
+wH7HlQ|trend_line|[[1796977500,25637.5],[1797006600,25637.5]]|London L 25637.50 (Fri 12/11)|#8E24AA|1
+yfglIT|trend_line|[[1796943600,26527.75],[1797025500,26527.75]]|PDH 26527.75 (Fri 12/11)|#E53935|1
+tG1aDi|trend_line|[[1796943600,25637.5],[1797025500,25637.5]]|PDL 25637.50 (Fri 12/11)|#E53935|1
+kDRUhc|trend_line|[[1797224400,26442],[1797228000,26442]]|Midnight OR High 12/14 26442.00|#00897B|1
+t76eM2|trend_line|[[1797224400,26361],[1797228000,26361]]|Midnight OR Low 12/14 26361.00|#00897B|1
+2AOAmQ|trend_line|[[1797224400,26414.25],[1797228000,26414.25]]|Midnight Open 12/14 26414.25|#26A69A|1
+rNRqvh|trend_line|[[1797235200,26560.25],[1797258300,26560.25]]|PM High 26560.25|#E53935|1
+WHveUt|trend_line|[[1797243900,26247],[1797258300,26247]]|PM Low 26247|#43A047|1
+
+MES1! (middle rows' points and colors follow the MNQ1! rows drawn at the same times)
+oxjSKS|trend_line|[[1796990100,7083.25],[1797006600,7083.25]]|London H 7083.25 (Fri 12/11)|#8E24AA|1
+M5RUcm|trend_line|[[1796977500,6990.5],[1797006600,6990.5]]|London L 6990.50 (Fri 12/11)|#8E24AA|1
+BQGfiP|trend_line|[[1796943600,7128.75],[1797025500,7128.75]]|PDH 7128.75 (Fri 12/11)|#E53935|1
+FLWi0Q|trend_line|[[1796943600,6990.5],[1797025500,6990.5]]|PDL 6990.50 (Fri 12/11)|#E53935|1
+RJW3SP|trend_line|[[1797224400,7111.5],[1797228000,7111.5]]|Midnight OR High 12/14 7111.50|#00897B|1
+CSNXRm|trend_line|[[1797224400,7101.75],[1797228000,7101.75]]|Midnight OR Low 12/14 7101.75|#00897B|1
+3WPXtn|trend_line|[[1797224400,7108.25],[1797228000,7108.25]]|Midnight Open 12/14 7108.25|#26A69A|1
+2fGBgK|trend_line|[[1797235500,7134],[1797258300,7134]]|PM High 7134|#E53935|1
+niyavO|trend_line|[[1797243900,7073.5],[1797258300,7073.5]]|PM Low 7073.5|#43A047|1
+
+Old GEX lines (12/14) replaced by the 12/15 run: MNQ Call wall 26712.00, Put wall 26095.75, Zero-gamma 26887.50; MES Call wall 7113.75, Put wall 7013.50, Zero-gamma 7174.00.
