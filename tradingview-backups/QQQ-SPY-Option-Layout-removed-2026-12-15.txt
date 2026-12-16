@@ -1,0 +1,11 @@
+TradingView layout "Option Layout" (chart 8Ie4duiG): stale Mon 12/14 premarket lines removed from BATS:SPY and BATS:QQQ on 2026-12-15 (evening), when Tue 12/15 PDH/PDL were drawn (owner: "mark out today's session highs and lows on qqq and spy").
+Points are 12/14 times (UTC). Restore with createMultipointShape([{time, price}, {time, price}], {shape:'trend_line', text, overrides:{showLabel:true}}).
+
+SPY  HjDKN3 trend_line 12-14T09:20 -> 12-14T14:25 @710.36  "PM High 710.36"
+SPY  T6Sepg trend_line 12-14T10:25 -> 12-14T14:25 @706.08  "PM Low 706.08"
+QQQ  fwfLpA trend_line 12-14T09:20 -> 12-14T14:25 @644.43  "PM High 644.43"
+QQQ  dBEXYw trend_line 12-14T10:25 -> 12-14T14:25 @638.8   "PM Low 638.8"
+
+Drawn (locked, red #E53935, 1px, extend right), full session 04:00-20:00 ET Tue 12/15 from TradingView 5m extended bars, Yahoo 1m within 3 cents:
+SPY PDH 704.37 (08:10 ET premarket), PDL 685.96 (19:15 ET after hours)
+QQQ PDH 640.02 (08:10 ET premarket), PDL 622.71 (19:10 ET after hours)
