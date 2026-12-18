@@ -23,3 +23,6 @@ Regular-hours-only week for reference (Yahoo): SPY 727.64 / 701.80, QQQ 657.43 /
 Added 2026-12-17 (owner: "mark out todays high and lows as well"): regular-hours (9:30–16:00 ET) high/low for Thu 12/17, orange #FF9800 dashed, locked, extend right:
 SPY RTH High 719.14 (15:55 bar) id m84wTV · RTH Low 704.86 (9:30 bar) id 0BCadh
 QQQ RTH High 667.63 (15:55 bar) id 6HxqD9 · RTH Low 650.23 (9:30 bar) id zWXA4I
+
+Changed 2026-12-17 (owner: "use trend lines for these markouts", then "make it look not so cluttered"): orange RTH lines removed (SPY m84wTV 719.14 / 0BCadh 704.86, QQQ 6HxqD9 667.63 / zWXA4I 650.23).
+Remaining 4 per chart are plain trend-line segments (no extend), ending Fri 12/18; short labels, font 10: today's High/Low solid red from 4 AM ET 12/17; PWH/PWL dashed purple from where they printed.
