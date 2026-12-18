@@ -19,3 +19,7 @@ SPY PWH 729.83 (Mon 12/7, 4 AM ET premarket) · PWL 697.97 (Fri 12/11, 4 AM ET p
 QQQ PDH 668.02 (Thu 12/17, 4 PM ET bar) · PDL 647.84 (Thu 12/17, 4 AM ET premarket) — red #E53935
 QQQ PWH 658.23 (Wed 12/9, 5 PM ET after hours) · PWL 624.70 (Fri 12/11, 4 AM ET premarket) — purple #9C27B0
 Regular-hours-only week for reference (Yahoo): SPY 727.64 / 701.80, QQQ 657.43 / 631.67.
+
+Added 2026-12-17 (owner: "mark out todays high and lows as well"): regular-hours (9:30–16:00 ET) high/low for Thu 12/17, orange #FF9800 dashed, locked, extend right:
+SPY RTH High 719.14 (15:55 bar) id m84wTV · RTH Low 704.86 (9:30 bar) id 0BCadh
+QQQ RTH High 667.63 (15:55 bar) id 6HxqD9 · RTH Low 650.23 (9:30 bar) id zWXA4I
