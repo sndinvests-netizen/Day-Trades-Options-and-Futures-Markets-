@@ -1,0 +1,21 @@
+TradingView layout "Option Layout" (chart 8Ie4duiG): stale drawings removed from BATS:SPY and BATS:QQQ on 2026-12-17 (evening), when Thu 12/17 PDH/PDL and the 12/7–12/11 PWH/PWL were drawn (owner: "clean up the qqq and spy chart. mark out todays highs and lows, previous weeks highs and lows").
+Kept: ATH lines, long-term trend lines, unlabeled horizontal rays, multi-month zones and zones that still run into the future.
+Format: symbol | id | shape | epoch points [[time, price]] (UTC) | label | line color | fill
+Restore with createMultipointShape(points.map(([time,price])=>({time,price})), {shape, text, overrides:{...}}).
+
+SPY|bzvYMM|horizontal_line|[[1796936400,700]]|Put wall 700.00 (GEX, 12/10 snapshot)|#089981|
+SPY|IJw9Va|rectangle|[[1797004800,710.3652],[1797008400,709.9343]]|(12/11 intraday box)||rgba(41, 98, 255, 0.22)
+SPY|s7XrSa|trend_line|[[1797004800,711.3131],[1797012000,708.9148]]|(12/11 intraday line)|rgba(15, 15, 15, 1)|
+SPY|LxfFD4|trend_line|[[1797004800,708.9382],[1797012000,707.7683]]|(12/11 intraday line)|rgba(15, 15, 15, 1)|
+SPY|7qrbem|rectangle|[[1796918400,711.3865],[1797030000,710.4488]]|(12/10–12/11 box)||rgba(41, 98, 255, 0.22)
+SPY|ZgKOEl|trend_line|[[1797325200,704.37],[1797379200,704.37]]|PDH 704.37 (Tue 12/15)|#E53935|
+SPY|1XAhFA|trend_line|[[1797325200,685.961],[1797379200,685.961]]|PDL 685.96 (Tue 12/15)|#E53935|
+QQQ|aeqJUl|trend_line|[[1797325200,640.02],[1797379200,640.02]]|PDH 640.02 (Tue 12/15)|#E53935|
+QQQ|9y3YWb|trend_line|[[1797325200,622.71],[1797379200,622.71]]|PDL 622.71 (Tue 12/15)|#E53935|
+
+Drawn (locked, 1px, extend right), full session 04:00–20:00 ET from TradingView BATS bars (5m for 12/17, 60m for the week; Yahoo extended-hours data had bad prints, not used):
+SPY PDH 719.82 (Thu 12/17, 4 PM ET bar) · PDL 702.38 (Thu 12/17, 4 AM ET premarket) — red #E53935
+SPY PWH 729.83 (Mon 12/7, 4 AM ET premarket) · PWL 697.97 (Fri 12/11, 4 AM ET premarket) — purple #9C27B0
+QQQ PDH 668.02 (Thu 12/17, 4 PM ET bar) · PDL 647.84 (Thu 12/17, 4 AM ET premarket) — red #E53935
+QQQ PWH 658.23 (Wed 12/9, 5 PM ET after hours) · PWL 624.70 (Fri 12/11, 4 AM ET premarket) — purple #9C27B0
+Regular-hours-only week for reference (Yahoo): SPY 727.64 / 701.80, QQQ 657.43 / 631.67.
