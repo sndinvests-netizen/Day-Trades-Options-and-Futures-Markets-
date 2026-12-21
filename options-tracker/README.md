@@ -185,3 +185,7 @@ python3 tracker.py delete 7 --yes
 - **Sold calls** show unlimited max loss and no collateral, because the tracker doesn't know whether you own the shares.
 - **Max pain** is the strike where option holders' total payout at expiration would be smallest, based on open interest.
 - **Switching to a broker feed later** (Schwab, Tastytrade, Tradier): replace `expirations`, `spot_price` and `chain_rows` in `options_data.py`. Everything else builds on them.
+
+## Self-test
+
+`python3 selftest.py` (run it with `.venv/bin/python` so yfinance is found) checks the Black-Scholes math, the trade log, premium income, the backup file and the web server's Host/Origin checks. It works offline and uses a temporary trades file, never your `trades.json`.
